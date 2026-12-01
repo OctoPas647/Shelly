@@ -170,7 +170,7 @@ async function examFinish(el, m, x, st, nav) {
   const rec = { exam: x.id, at: new Date().toISOString(), points, max, value: res.value, secs: Math.round(((st.ended || Date.now()) - st.started) / 1000), seed: st.seed, answers };
   results.forEach((r, i) => recordTask(prog, items[i].task, r));
   prog.exams.push(rec); if (prog.exams.length > 50) prog.exams.shift();
-  addXP(prog, XP.exam + Math.round(res.pct * 60));
+  finishExam(); addXP(prog, XP.exam + Math.round(res.pct * 60));
   st.done = true; await saveProgress(prog); await idb.del('kv', 'exam:' + m.id);
   nav.guard = null;
   if (res.pass !== false && res.pct >= 0.5) { sound('done'); confetti(); }

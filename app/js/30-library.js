@@ -1,38 +1,49 @@
 /* ================= Home: the module library ================= */
 const modIcon = (m, id) => (typeof m.icon === 'string' && /[./]/.test(m.icon) ? `<img data-media="${esc(m.icon)}" alt="">` : `<span>${esc(m.icon || m.title.trim().charAt(0).toUpperCase())}</span>`);
 
+/* The pills on top of the app tabs: streak (with a freeze held), gems, XP */
+function headPills() {
+  const streak = streakNow();
+  return `<div class="head-stats">
+    <span class="pill flame${streak ? ' on' : ''}" title="${esc(t('lib.streak'))}">${icon('flame')}<span class="num">${streak}</span>${APP.freezes ? `<i class="frz" title="${esc(tn('gem.freezes', APP.freezes))}">${icon('snow')}</i>` : ''}</span>
+    <span class="pill gem" title="${esc(t('gem.gems'))}">${icon('gem')}<span class="num">${APP.gems || 0}</span></span>
+    <span class="pill xp" title="${esc(t('lib.xp'))}">${icon('bolt')}<span class="num">${APP.xp}</span></span></div>`;
+}
+/* today's goal as a small ring (D4) */
+function goalCard() {
+  const today = APP.days[todayKey()] || 0, goal = APP.goals.daily || 30, done = today >= goal;
+  return `<button class="goalcard card${done ? ' done' : ''}" data-gotab="profile">${ring(today / goal, done ? icon('check') : `<span class="num">${today}</span>`, 'small goal-ring')}
+    <span><b>${esc(done ? t('goal.doneToday') : t('goal.today'))}</b><small>${esc(t('goal.progress', { a: today, b: goal }))}</small></span>${icon('next', 'chev')}</button>`;
+}
+
 SCREENS.library = async el => {
-  const mods = await listModules(), streak = streakNow(), today = APP.days[todayKey()] || 0;
+  const mods = await listModules(), today = APP.days[todayKey()] || 0;
   const hour = new Date().getHours(), hello = t(hour < 5 ? 'hi.night' : hour < 12 ? 'hi.morning' : hour < 18 ? 'hi.day' : 'hi.evening');
+  const name = (APP.profile.name || '').trim().split(/\s+/)[0];
   const cards = mods.map(({ rec, prog }) => {
-    const m = prepareModule(rec.json), st = moduleStats(m, prog);
+    const m = prepareModule(rec.json), st = moduleStats(m, prog), c = accentFor(m);
     const line = st.total ? tn('n.lessonsDone', st.total, { done: st.done }) : tn('n.exams', m.exams.length);
-    return `<button class="modcard" data-open="${esc(m.id)}" style="--accent:${m.color};--accent-ink:${inkOn(m.color)}" lang="${esc(m.lang)}">
+    const g = APP.goals.modules[m.id], days = g && g.date ? daysBetween(todayKey(), g.date) : null;
+    return `<button class="modcard" data-open="${esc(m.id)}" style="--accent:${c};--accent-ink:${inkOn(c)}" lang="${esc(m.lang)}">
       <div class="mc-icon" data-mod="${esc(m.id)}">${modIcon(m)}</div>
       <div class="mc-main"><b>${esc(m.title)}</b>${m.subtitle ? `<small>${esc(m.subtitle)}</small>` : ''}
-        ${bar(st.pct)}<span class="mc-meta" lang="${UI_LANG}">${esc(line)}${prog.xp ? ` · ${icon('bolt')}${prog.xp}` : ''}</span></div>
+        ${bar(st.pct)}<span class="mc-meta" lang="${UI_LANG}">${esc(line)}${prog.xp ? ` · ${icon('bolt')}${prog.xp}` : ''}${days != null && days >= 0 ? ` · ${icon('calendar')}${esc(tn('goal.daysLeft', days))}` : ''}</span></div>
       ${icon('next', 'chev')}</button>`;
   }).join('');
   el.innerHTML = `
-    <header class="apphead">
-      <div class="brand">${esc(APP_NAME)}</div>
-      <div class="head-stats">
-        <span class="pill flame${streak ? ' on' : ''}" title="${esc(t('lib.streak'))}">${icon('flame')}${streak}</span>
-        <span class="pill xp" title="${esc(t('lib.xp'))}">${icon('bolt')}${APP.xp}</span>
-        <button class="iconbtn" data-settings aria-label="${esc(t('set.title'))}">${icon('settings')}</button>
-      </div>
-    </header>
+    <header class="apphead"><div class="brand">${esc(APP_NAME)}</div>${headPills()}</header>
     <section class="pad">
-      <h1 class="hello">${esc(hello)}</h1>
+      <h1 class="hello">${esc(name ? t('hi.named', { hi: hello, name }) : hello)}</h1>
       <p class="muted">${esc(mods.length ? (today ? t('lib.today', { xp: today }) : t('lib.pick')) : t('lib.emptySub'))}</p>
+      ${mods.length ? goalCard() : ''}
       ${mods.length ? `<h2 class="sec-title">${esc(t('lib.mine'))}</h2><div class="modlist">${cards}</div>` : emptyLibrary()}
       <button class="addcard" data-add>${icon('plus')}<span><b>${esc(t('lib.add'))}</b><small>${esc(t('lib.addHint'))}</small></span></button>
     </section>`;
   el.querySelectorAll('.mc-icon[data-mod]').forEach(x => hydrateMedia(x, x.dataset.mod));
   el.addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) return go('module', { id: o.dataset.open });
+    const g = e.target.closest('[data-gotab]'); if (g) return goTab(g.dataset.gotab);
     if (e.target.closest('[data-add]')) return pickAndAdd();
-    if (e.target.closest('[data-settings]')) return go('settings');
   });
 };
 
@@ -90,7 +101,7 @@ async function addModuleFlow(file) {
   catch (e) { prog.close(); return sheet({ title: t('imp.cantTitle'), body: `<p>${esc(t('imp.storeFail'))}</p><p class="muted small">${esc(e.message || e)}</p>`, actions: [{ id: 'ok', label: t('btn.ok'), kind: 'primary' }] }); }
   prog.close();
   toast(info.existing ? t('imp.updated') : t('imp.added'), 'good');
-  home(); go('module', { id: j.id });
+  checkAchievements(); openModule(j.id);
 }
 
 /* A small non-dismissable sheet with a spinner or a progress bar */

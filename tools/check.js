@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = vm.createContext({ console, Blob, Response, TextEncoder, TextDecoder, DecompressionStream, CompressionStream, Intl, Set, Map });
-const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '10-i18n', '12-rich'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
+const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '10-i18n', '10b-i18n-more', '12-rich'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
 /* 12-rich needs KaTeX only for $math$; a stand-in is enough to test tables and code blocks */
 vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig };', ctx);
 const E = ctx.E;

@@ -40,9 +40,29 @@ const idb = {
 /* Ask the browser not to clear our data when space runs low */
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
 
-/* App-wide state, kept in memory and saved on change */
-const APP_DEFAULT = { settings: { lang: 'auto', theme: 'auto', sound: true, motion: true }, xp: 0, days: {}, streak: { n: 0, last: null }, order: [] };
+/* App-wide state, kept in memory and saved on change.
+   settings: the look (D1, D12) and behaviour · profile + goals (D4) · gems, freezes, achievements (D4, D5) */
+const APP_DEFAULT = {
+  settings: { lang: 'auto', theme: 'auto', sound: true, motion: true, shuffle: false, haptics: true,
+    glass: true, smooth: 'auto', textSize: 1, radius: 1, depth: 0, font: 'sofia', palette: null, preset: null, moduleColors: true },
+  xp: 0, days: {}, streak: { n: 0, last: null, best: 0 }, order: [],
+  profile: { name: '', avatar: '🎓', color: '#007AFF', joined: null },
+  goals: { daily: 30, modules: {} },          /* daily XP goal; per module { date: 'YYYY-MM-DD', target: number } */
+  gems: 0, freezes: 0, frozen: [],            /* streak freezes held, and the days they covered */
+  ach: {}, counts: { tasks: 0, right: 0, lessons: 0, perfect: 0, exams: 0, goals: 0 }
+};
 let APP = JSON.parse(JSON.stringify(APP_DEFAULT));
-async function loadApp() { const v = await idb.get('kv', 'app'); if (v) APP = { ...APP, ...v, settings: { ...APP.settings, ...(v.settings || {}) } }; }
+function mergeApp(v) {
+  const d = JSON.parse(JSON.stringify(APP_DEFAULT));
+  if (!isObj(v)) return d;
+  const out = { ...d, ...v };
+  for (const k of ['settings', 'streak', 'profile', 'goals', 'counts']) out[k] = { ...d[k], ...(isObj(v[k]) ? v[k] : {}) };
+  if (!isObj(out.goals.modules)) out.goals.modules = {};
+  for (const k of ['days', 'ach']) if (!isObj(out[k])) out[k] = {};
+  for (const k of ['order', 'frozen']) if (!Array.isArray(out[k])) out[k] = [];
+  if (!out.profile.joined) out.profile.joined = Date.now();
+  return out;
+}
+async function loadApp() { APP = mergeApp(await idb.get('kv', 'app')); }
 let appSaveTimer = 0;
 function saveApp() { clearTimeout(appSaveTimer); appSaveTimer = setTimeout(() => idb.put('kv', APP, 'app'), 150); }

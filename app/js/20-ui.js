@@ -21,17 +21,33 @@ const ICONS = {
   text: '<path d="M5 6h14M5 10h14M5 14h9M5 18h11"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  gem: '<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 6 3-6M12 9v12"/>', palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', snow: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+  text2: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>', glass: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  vibrate: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/>', cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/>'
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
 
-/* ---------- navigation: a stack of screens; Android back and the browser back both go through back() ---------- */
+/* ---------- navigation: a stack of screens; Android back and the browser back both go through back() ----------
+   (from BingO's engine) The browser history holds at most ONE extra entry (a "trap") while there is somewhere to go
+   back to: a screen above the first one, or an open sheet. The browser's back button uses up the trap, the app goes
+   one step back and sets a new trap if it is still needed. One entry instead of one per screen means in-app back
+   buttons and home() never leave stale entries behind. */
 const SCREENS = {}, NAV = [];
-let root;
+let root, histTrap = false, histSkip = 0, trapRemovePending = false;
+const needTrap = () => NAV.length > 1 || overlays.length > 0;
+function syncHistory() {
+  if (trapRemovePending) return;
+  if (needTrap() && !histTrap) { history.pushState({ trap: 1 }, ''); histTrap = true; }
+  else if (!needTrap() && histTrap) { trapRemovePending = true; histSkip++; history.back(); }
+}
 function go(screen, params = {}, opt = {}) {
   const cur = NAV[NAV.length - 1];
   if (cur) { cur.y = window.scrollY; leave(cur); }
-  if (opt.replace) NAV.pop(); else history.pushState({ d: NAV.length + 1 }, '');
+  if (opt.replace) NAV.pop();
   NAV.push({ screen, params });
   render();
 }
@@ -44,21 +60,18 @@ async function back() {
   leave(cur); NAV.pop(); render(true);
   return 'popped';
 }
-function backTo(screen) { while (NAV.length > 1 && NAV[NAV.length - 1].screen !== screen) leave(NAV.pop()); render(true); }
+function backTo(screen) { while (NAV.length > 1 && NAV[NAV.length - 1].screen !== screen && tabGroup(NAV[NAV.length - 1].screen) !== 'module') leave(NAV.pop()); render(true); }
 function home() { while (NAV.length > 1) leave(NAV.pop()); render(); }
 /* Android's back button: 'h' means the app handled it; '' lets Android close the app */
 window.__back = () => { if (!overlays.length && NAV.length <= 1) return ''; back(); return 'h'; };
-window.addEventListener('popstate', async () => { if ((await back()) === 'blocked') history.pushState({}, ''); });
-async function render(restore) {
-  const e = NAV[NAV.length - 1]; if (!e) return;
-  e.guard = null;
-  /* A fresh element per screen, so event handlers from the previous screen go away with it */
-  const fresh = document.createElement('div'); fresh.id = 'app'; fresh.className = 'screen screen-' + e.screen;
-  root.replaceWith(fresh); root = fresh;
-  try { await SCREENS[e.screen](root, e.params, e); }
-  catch (err) { console.error(err); root.innerHTML = `<div class="pad"><div class="card error">${esc(t('err.screen'))}<br><small>${esc(err.message)}</small></div><button class="btn" onclick="home()">${esc(t('nav.home'))}</button></div>`; }
-  window.scrollTo(0, restore ? e.y || 0 : 0);
-}
+window.addEventListener('popstate', async () => {
+  if (trapRemovePending) { trapRemovePending = false; histTrap = false; histSkip = Math.max(0, histSkip - 1); syncHistory(); return; }
+  if (histSkip) { histSkip--; return; }   /* our own history.back() from syncHistory */
+  histTrap = false;
+  await back();
+  syncHistory();
+});
+/* render() is in 21-motion.js: a fresh element per screen, the tab docks and the page transitions */
 const refresh = () => { const e = NAV[NAV.length - 1]; if (e) { e.y = window.scrollY; render(true); } };
 
 /* ---------- bottom sheets ---------- */
@@ -70,8 +83,8 @@ function sheet({ title, body = '', actions = [], dismiss = true, onMount, wide }
       <div class="grip"></div>${title ? `<h2 class="sheet-title">${esc(title)}</h2>` : ''}<div class="sheet-body">${body}</div>
       ${actions.length ? `<div class="sheet-actions">${actions.map(a => `<button class="btn ${a.kind || 'ghost'}" data-act="${esc(a.id)}">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`).join('')}</div>` : ''}
     </div></div>`);
-    const o = { dismiss, close(v) { if (o.done) return; o.done = true; overlays.splice(overlays.indexOf(o), 1); el.classList.add('out'); setTimeout(() => el.remove(), 220); resolve(v); } };
-    overlays.push(o);
+    const o = { dismiss, close(v) { if (o.done) return; o.done = true; overlays.splice(overlays.indexOf(o), 1); el.classList.add('out'); setTimeout(() => el.remove(), 220); syncHistory(); resolve(v); } };
+    overlays.push(o); syncHistory();
     el.addEventListener('click', ev => {
       const a = ev.target.closest('[data-act]'); if (a) return o.close(a.dataset.act);
       if (ev.target === el && dismiss) o.close(null);
@@ -89,22 +102,17 @@ function toast(msg, kind = '') {
   setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); }, 2600);
 }
 
-/* ---------- theme and language ---------- */
-function applySettings() {
-  const s = APP.settings, dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.documentElement.classList.toggle('still', !s.motion);
-  UI_LANG = s.lang === 'auto' ? ((navigator.language || 'en').toLowerCase().startsWith('bg') ? 'bg' : 'en') : s.lang;
-  document.documentElement.lang = UI_LANG;
-}
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (APP.settings.theme === 'auto') applySettings(); });
+/* ---------- theme and language: applySettings() is in 23-look.js (theme, glass, smoothness, customiser) ---------- */
 /* Module screens take the module's colour and language (so Cyrillic gets the right letter shapes) */
-function moduleLook(el, m) { el.style.setProperty('--accent', m.color); el.style.setProperty('--accent-ink', inkOn(m.color)); }
+function moduleLook(el, m) { const c = accentFor(m); el.style.setProperty('--accent', c); el.style.setProperty('--accent-ink', inkOn(c)); }
+/* a module's colour is the accent inside it (D1), unless „Цветове на модулите“ is off (D12) */
+const accentFor = m => (APP.settings.moduleColors === false || !m || !m.color ? (getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#007AFF') : m.color);
 function inkOn(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#1B1A22' : '#FFFFFF'; }
 
 /* ---------- sound (tiny synth, no files) ---------- */
 let actx = null;
 function sound(kind) {
+  haptic(kind);
   if (!APP.settings.sound) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -118,6 +126,12 @@ function sound(kind) {
   } catch (e) { }
 }
 
+/* ---------- haptics: a light tick with the sound of an answer (D12) ---------- */
+function haptic(kind) {
+  if (!APP.settings.haptics || !navigator.vibrate) return;
+  try { navigator.vibrate({ right: 12, wrong: [10, 50, 14], done: [12, 60, 12, 60, 20], tap: 6 }[kind] || 0); } catch (e) { }
+}
+
 /* ---------- confetti ---------- */
 function confetti() {
   if (!APP.settings.motion) return;
@@ -129,7 +143,7 @@ function confetti() {
   (function step() {
     x.clearRect(0, 0, W, H);
     for (const p of ps) { p.vy += 0.55; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += 0.15; x.fillStyle = p.c; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }
-    if (++f < 110) requestAnimationFrame(step); else c.remove();
+    if (++f < 110 && c.isConnected) requestAnimationFrame(step); else c.remove();
   })();
 }
 
