@@ -137,7 +137,7 @@ function segThumbs(el) {
 }
 
 /* ---------- cards below the fold ease in as they come into view ---------- */
-const REVEAL_SEL = '.card, .modcard, .examcard, .unit, .ios-group, .res-hero, .ach';
+const REVEAL_SEL = '.card, .modcard, .foldercard, .examcard, .unit, .ios-group, .res-hero, .ach';
 let revealObs = null;
 function reveal(el) {
   if (!motionOn() || !('IntersectionObserver' in window)) return;
@@ -188,7 +188,7 @@ function dragToClose(sh) {
 
 /* ---------- buttons give under the finger (a short press is still visible) ---------- */
 document.addEventListener('pointerdown', e => {
-  const b = e.target.closest && e.target.closest('.btn, .modcard, .lesson, .opt, .iconbtn');
+  const b = e.target.closest && e.target.closest('.btn, .modcard, .foldercard, .lesson, .opt, .iconbtn, .hero-ring');
   if (!b || b.disabled || !motionOn()) return;
   b.classList.add('pressed');
   const up = () => { setTimeout(() => b.classList.remove('pressed'), 90); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };

@@ -125,3 +125,17 @@ Play services, which only come in as Gradle libraries, so the APK is now built w
 ### D16 — No Gemini Nano on Android for now (2026-12-01)
 Nano works in the web version through Chrome's built-in AI. On the phone, AI goes through your Gemini key or your local
 model. (Gradle is there now, so adding BingO's `NanoBridge` later is a small step — but that is a separate decision.)
+
+### D17 — Library folders and module progress view (2026-12-01)
+Learners can organise installed modules into their own folders right in **Библиотека** (each folder has a name, emoji
+icon, colour and holds any number of modules).
+- Folders live in `APP.folders` (IndexedDB `kv['app']`), so they travel in full Backup & restore (D4/D6) and never
+  leak into shared module `.zip` files.
+- Each module belongs to at most one folder (or stays at the top level of the Library). Deleting a folder **never**
+  deletes its modules — they return to the Library root.
+- A folder opens as a pushed screen (`folder`, back button to the Library) showing combined progress across its modules
+  and the modules inside it; opening a module from a folder returns to that folder on back.
+- **Module progress** is visible at a glance and in detail: every module card shows its completion `%`, progress bar,
+  lessons/exams/XP summary, and a tappable `%` badge opening a **Прогрес** breakdown (overall ring, lessons/units/tasks/exams
+  counters, expandable unit-by-unit and lesson-by-lesson status, exam best scores). The same breakdown is reachable from
+  the module hero ring, module menu, **Още**, and a **Прогрес по модула** card in **Табло**.

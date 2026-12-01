@@ -8,14 +8,16 @@ The first modules are small demos of the Bulgarian state matriculation exams (Д
 
 | What | File |
 |---|---|
-| Android app | [the latest release](https://github.com/OctoPas647/Shelly/releases/latest) (0.6.0 installs over 0.3.0) |
+| Android app | [the latest release](https://github.com/OctoPas647/Shelly/releases/latest) (0.7.0 installs over 0.3.0+) |
 | Demo module: ДЗИ по БЕЛ | [`downloads/modules/matura-bel.zip`](downloads/modules/matura-bel.zip) |
 | Demo module: ДЗИ по математика | [`downloads/modules/matura-math.zip`](downloads/modules/matura-math.zip) |
 | Module: Arduino Bench (electronics, English) | [`downloads/modules/arduino-bench.zip`](downloads/modules/arduino-bench.zip) |
 
 Install the APK, download a module `.zip` on the phone, then in Shelly tap **Добави модул** (Add a module) and pick the file. You can also open a module `.zip` straight from a file manager or a chat app with **Open with → Shelly**.
 
-## What the app does (version 0.6)
+## What the app does (version 0.7)
+
+- **Custom folders and module progress**: organise modules into your own folders (name, emoji icon, colour) holding one or more modules, see combined progress per folder, and open a detailed progress breakdown (units, lessons, solved tasks, exams) for any module.
 
 - **BingO's iOS look**: Liquid glass, spring motion, two floating tab bars — *Библиотека · Статистики · Профил · Настройки*, and inside a module *Учене · Изпити · Табло · Още* in the module's colour. Everything can be customised (colours, presets, fonts with Bulgarian letter shapes, size, roundness).
 - **Lessons** with text, notes, tables, formulas (LaTeX), code, pictures, audio and video, each paired with its own test; **8 task types**; **practice exams** that copy the real exam and score on the module's own scale.

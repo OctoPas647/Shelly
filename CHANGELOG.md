@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+Library folders and detailed module progress (`docs/DECISIONS.md` D17).
+
+- **Folders in Библиотека**: create your own folders with a name, emoji icon and colour, and put one or more modules inside each folder; reorder, edit, add/remove modules in bulk, or move a module into a folder from its menu or **Още**; import a module directly into a folder. Deleting a folder never deletes the modules inside — they return to the Library. Folders are included in full Backup & restore
+- **Module progress**: every module card now shows its completion `%` alongside its progress bar and lessons/exams/XP summary; folder cards and folder pages show combined progress across all modules inside
+- **Module progress breakdown**: tap a module card's `%` badge, the module hero ring, the module menu, **Още → Прогрес по модула**, or the new **Прогрес по модула** card in **Табло** to view lessons, units, tasks solved, accuracy, XP, practice exam best scores, and expandable unit-by-unit lesson progress
+
 ## 0.6.0
 The BingO round, in three parts. Every decision and the reason for it: `docs/DECISIONS.md`.
 

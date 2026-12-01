@@ -21,11 +21,43 @@ function finishLesson(p, lesson, share) {
 function finishExam() { APP.counts.exams++; addGems(GEMS.exam); }
 function lessonState(p, l) { return p.lessons[l.id] || { best: 0, runs: 0, done: false }; }
 function moduleStats(m, p) {
-  const total = m.lessonList.length, done = m.lessonList.filter(l => lessonState(p, l).done).length;
+  const total = m.lessonList.length;
+  let done = 0, tried = 0;
+  const units = m.units.map(u => {
+    let uDone = 0, uTried = 0;
+    for (const l of u.lessons) {
+      const s = lessonState(p, l);
+      if (s.done) { done++; uDone++; } else if (s.runs > 0) { tried++; uTried++; }
+    }
+    return { id: u.id, title: u.title, total: u.lessons.length, done: uDone, tried: uTried, pct: u.lessons.length ? uDone / u.lessons.length : 0 };
+  });
+  const unitsTotal = units.length, unitsDone = units.filter(u => u.total > 0 && u.done === u.total).length;
+  const taskIds = Object.keys(m.taskById || {}), tasksTotal = taskIds.length;
+  let tasksDone = 0, tasksTried = 0, taskAttempts = 0, taskRight = 0;
+  for (const tid of taskIds) {
+    const ts = p.tasks && p.tasks[tid];
+    if (!ts) continue;
+    if (ts.n > 0) { tasksTried++; taskAttempts += ts.n; taskRight += ts.ok || 0; }
+    if (ts.ok > 0) tasksDone++;
+  }
   const exams = p.exams || [], best = {};
   for (const e of exams) if (!best[e.exam] || e.points / e.max > best[e.exam].points / best[e.exam].max) best[e.exam] = e;
-  const pct = total ? done / total : exams.length ? 1 : 0;
-  return { total, done, pct, best, last: exams[exams.length - 1] };
+  const examsTotal = m.exams.length, examsTaken = exams.length, examsUnique = Object.keys(best).length;
+  const pct = total ? done / total : (examsTotal ? examsUnique / examsTotal : 0);
+  return { total, done, tried, pct, best, last: exams[exams.length - 1], units, unitsTotal, unitsDone, tasksTotal, tasksDone, tasksTried, taskAttempts, taskRight, examsTotal, examsTaken, examsUnique };
+}
+/* Combined progress across all installed modules inside a folder (D17) */
+function folderStats(items) {
+  let lessonsTotal = 0, lessonsDone = 0, lessonsTried = 0, examsTaken = 0, xp = 0, completedMods = 0, pctSum = 0;
+  for (const { m, prog } of items) {
+    const st = moduleStats(m, prog);
+    lessonsTotal += st.total; lessonsDone += st.done; lessonsTried += st.tried;
+    examsTaken += st.examsTaken; xp += prog.xp || 0; pctSum += st.pct;
+    if (st.pct >= 0.999 && (st.total > 0 || st.examsTaken > 0)) completedMods++;
+  }
+  const count = items.length;
+  const pct = lessonsTotal ? lessonsDone / lessonsTotal : (count ? pctSum / count : 0);
+  return { count, lessonsTotal, lessonsDone, lessonsTried, examsTaken, xp, completedMods, pct };
 }
 
 /* ---------- days ---------- */
