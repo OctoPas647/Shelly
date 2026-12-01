@@ -27,6 +27,7 @@ SCREENS.mdash = async (el, { id }) => {
     const d = e.target.closest('[data-drill]'); if (d) return go('drill', { id, kind: d.dataset.drill, ref: d.dataset.ref || null });
     const h = e.target.closest('[data-history]'); if (h) return examHistory(m, p, h.dataset.history);
     const g = e.target.closest('[data-goalset]'); if (g) return goalSheet(m).then(ok => ok && draw());
+    if (e.target.closest('[data-progress]')) return moduleProgressSheet(id, { inModule: true, fromDash: true });
     if (e.target.closest('[data-menu]')) moduleMenu(m, p);
   });
 };
@@ -72,9 +73,28 @@ function dashOverview(m, p, st, s) {
       { p: today.n / 20, color: 'var(--ring-1)', label: t('ds.ringAnswers'), value: `${today.n}/20` },
       { p: (today.secs || 0) / 60 / (plan.minutes || 15), color: 'var(--ring-2)', label: t('ds.ringMinutes'), value: `${Math.round((today.secs || 0) / 60)}/${plan.minutes} min` },
       { p: st.pct, color: 'var(--ring-3)', label: t('st.ringLessons'), value: `${st.done}/${st.total}` }])}</div>
+    ${dashProgressCard(m, p, st)}
     ${accLine.length > 1 ? `<div class="card"><h3>${icon('check')}${esc(t('ds.accOverTime'))}</h3>${chLine([{ name: t('st.accuracy'), pts: accLine }], { yMin: 0, yMax: 100, yFmt: v => v + '%', xLabels: [[accLine[0].x, dayLabel(todayKey(new Date(accLine[0].x)))], [accLine[accLine.length - 1].x, dayLabel(todayKey(new Date(accLine[accLine.length - 1].x)))]] })}</div>` : ''}
     ${s.rating.games ? leagueCard(s) : ''}
     <div class="card"><h3>${icon('calendar')}${esc(t('st.calendar'))}</h3>${chHeat(heat, { weeks: 18 })}</div>`;
+}
+function dashProgressCard(m, p, st) {
+  const pctNum = Math.round(st.pct * 100);
+  const meta = [
+    st.total ? tn('n.lessonsDone', st.total, { done: st.done }) : '',
+    st.unitsTotal ? `${t('prog.units')}: ${st.unitsDone}/${st.unitsTotal}` : '',
+    st.tasksTotal ? t('prog.tasksOf', { done: st.tasksDone, total: st.tasksTotal }) : ''
+  ].filter(Boolean).join(' · ');
+  const unitRows = st.units.slice(0, 6).map(u => `<div class="dp-unit">
+    <div class="dp-utop"><span lang="${esc(m.lang)}">${esc(u.title)}</span><b class="num">${u.done}/${u.total} · ${Math.round(u.pct * 100)}%</b></div>
+    ${bar(u.pct)}</div>`).join('');
+  return `<div class="card dash-prog">
+    <div class="dp-head"><h3>${icon('book')}${esc(t('prog.module'))}</h3><span class="dp-pct num">${pctNum}%</span></div>
+    ${bar(st.pct, 'dp-bar')}
+    ${meta ? `<p class="muted small">${esc(meta)}</p>` : ''}
+    ${unitRows ? `<div class="dp-units">${unitRows}</div>` : ''}
+    <button class="btn ghost block small" data-progress type="button">${icon('chart')}${esc(t('prog.detail'))}</button>
+  </div>`;
 }
 function leagueCard(s) {
   const lg = leagueOf(s.rating.r), nx = lg.next;

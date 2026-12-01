@@ -29,10 +29,11 @@ SCREENS.stats = async el => {
   const days14 = xpDays(14), allStats = await Promise.all(mods.map(x => statsGet(x.rec.id)));
   const mins = Math.round(sum(allStats.map(studySecs)) / 60);
   const cards = mods.map(({ rec, prog }, i) => {
-    const m = prepareModule(rec.json), hl = moduleHeadline(m, prog, allStats[i]), c = accentFor(m);
+    const m = prepareModule(rec.json), st = moduleStats(m, prog), hl = moduleHeadline(m, prog, allStats[i]), c = accentFor(m);
+    const pctNum = Math.round(st.pct * 100);
     return `<button class="card st-mod" data-dash="${esc(m.id)}" style="--accent:${c};--accent-ink:${inkOn(c)}" lang="${esc(m.lang)}">
       <div class="mc-icon small" data-mod="${esc(m.id)}">${modIcon(m)}</div>
-      <span class="st-mod-main"><b>${esc(m.title)}</b><small lang="${UI_LANG}">${esc(hl.small)}</small></span>
+      <span class="st-mod-main"><b>${esc(m.title)}</b><small lang="${UI_LANG}">${esc(hl.small)}${st.total && hl.big !== pctNum + '%' ? ` · ${pctNum}%` : ''}</small>${bar(st.pct)}</span>
       <span class="st-mod-big num">${esc(hl.big)}</span>${icon('next', 'chev')}</button>`;
   }).join('');
   el.innerHTML = `<header class="apphead"><div class="brand">${esc(APP_NAME)}</div>${headPills()}</header>

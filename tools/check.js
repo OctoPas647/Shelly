@@ -4,10 +4,10 @@
    3. interface text: every key exists in both languages */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const ctx = vm.createContext({ console, Blob, Response, TextEncoder, TextDecoder, DecompressionStream, CompressionStream, Intl, Set, Map });
-const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '04-study', '10-i18n', '10b-i18n-more', '12-rich'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
+const ctx = vm.createContext({ console, Blob, Response, TextEncoder, TextDecoder, DecompressionStream, CompressionStream, Intl, Set, Map, setTimeout: () => 0, clearTimeout: () => {} });
+const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '04-study', '10-i18n', '10b-i18n-more', '11-store', '12-rich', '13-library', '14-progress'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
 /* 12-rich needs KaTeX only for $math$; a stand-in is enough to test tables and code blocks */
-vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig, makeTwin, evalExpr, mistakeOf, bktStep, forecastShare, leagueOf, eloStep, boxNext };', ctx);
+vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig, makeTwin, evalExpr, mistakeOf, bktStep, forecastShare, leagueOf, eloStep, boxNext, mergeApp, cleanFolders, createFolder, updateFolder, setModuleFolder, moveFolder, deleteFolder, folderOf, folderById, moduleStats, folderStats, getApp: () => APP };', ctx);
 const E = ctx.E;
 let fails = 0;
 const ok = (cond, name) => { if (!cond) { fails++; console.log('  FAIL  ' + name); } };
@@ -83,6 +83,28 @@ const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), `${name}:
   eq(E.leagueOf(1100).id, 'gold', 'league from rating');
   ok(E.eloStep(1000, 0, 5, 1) > E.eloStep(1000, 0, 1, 1), 'a hard task right raises the rating more');
   eq(E.boxNext({ box: 2 }, false, 0).box, 0, 'a mistake sends a task back to box 0');
+  /* library folders and module progress (D17) */
+  const f1 = E.createFolder({ name: '  ДЗИ 2027  ', icon: '🎓', color: '#34C759', modules: ['m1', 'm2', 'm1'] });
+  ok(f1 && f1.name === 'ДЗИ 2027' && f1.modules.length === 2, 'folder created with multiple deduplicated modules');
+  eq(E.folderOf('m1').id, f1.id, 'folderOf finds module in folder');
+  const f2 = E.createFolder({ name: 'Lab', icon: '⚡', color: '#FF9500', modules: ['m2', 'm3'] });
+  eq(E.folderById(f1.id).modules, ['m1'], 'assigning a module to another folder moves it without duplicates');
+  eq(E.folderById(f2.id).modules, ['m2', 'm3'], 'second folder holds multiple modules');
+  ok(E.moveFolder(f2.id, -1) && E.getApp().folders[0].id === f2.id, 'moveFolder reorders folders');
+  E.setModuleFolder('m1', null);
+  eq(E.folderOf('m1'), null, 'setModuleFolder(id, null) removes module from folder');
+  ok(E.deleteFolder(f1.id) && !E.folderById(f1.id), 'deleteFolder removes folder');
+  const merged = E.mergeApp({ folders: [{ id: 'a', name: 'A', color: 'bad', modules: ['x', 'y'] }, { id: 'b', name: 'B', color: '#FF2D55', modules: ['y', 'z'] }, { name: '  ' }] });
+  eq(merged.folders.map(x => [x.id, x.color, x.modules]), [['a', '#007AFF', ['x', 'y']], ['b', '#FF2D55', ['z']]], 'mergeApp sanitizes folders and deduplicates modules');
+  const mA = E.prepareModule({ format: 1, id: 'mA', version: '1', lang: 'en', title: 'A', units: [
+    { id: 'u1', title: 'U1', lessons: [{ id: 'l1', title: 'L1', practice: { tasks: [{ id: 't1', type: 'text', answer: 'a' }] } }, { id: 'l2', title: 'L2', practice: { tasks: [{ id: 't2', type: 'text', answer: 'b' }] } }] },
+    { id: 'u2', title: 'U2', lessons: [{ id: 'l3', title: 'L3' }] }
+  ] });
+  const pA = { xp: 50, lessons: { l1: { done: true, runs: 1, best: 1 }, l2: { done: false, runs: 1, best: 0.4 } }, tasks: { t1: { n: 2, ok: 2 }, t2: { n: 1, ok: 0 } }, exams: [] };
+  const stA = E.moduleStats(mA, pA);
+  eq([stA.done, stA.tried, stA.total, stA.unitsDone, stA.unitsTotal, stA.tasksDone, stA.tasksTotal], [1, 1, 3, 0, 2, 1, 2], 'moduleStats computes lessons, tried, units, and tasks');
+  const fst = E.folderStats([{ m: mA, prog: pA }, { m: sm, prog: { xp: 30, lessons: { l: { done: true, runs: 1, best: 1 } }, tasks: {}, exams: [] } }]);
+  eq([fst.count, fst.lessonsDone, fst.lessonsTotal, fst.xp, fst.pct], [2, 2, 4, 80, 0.5], 'folderStats combines progress across modules');
   console.log(fails ? `engine: ${fails} failed` : 'engine tests ok');
 
   /* ---------- 2. modules ---------- */

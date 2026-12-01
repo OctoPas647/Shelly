@@ -18,8 +18,8 @@ The rule that shapes everything: **the app knows nothing about any subject.** Le
 | `10-i18n.js`, `10b-i18n-more.js` | the app's own words in Bulgarian and English; `t()` and `tn()` (plural forms) |
 | `11-store.js` | IndexedDB: installed modules, their media, progress, app-wide state |
 | `12-rich.js` | markdown-lite + KaTeX math; escapes everything, so a module can never inject HTML |
-| `13-library.js` | add (inspect → choose progress → install), share (export with or without progress), reset, remove, media URLs |
-| `14-progress.js` | per-module progress, XP, streak, gems, streak freezes, achievements |
+| `13-library.js` | add (inspect → choose progress → install), share (export with or without progress), reset, remove, folders CRUD, media URLs |
+| `14-progress.js` | per-module and per-folder progress stats, XP, streak, gems, streak freezes, achievements |
 | `15-backup.js` | backup & restore of everything in one .zip |
 | `16-stats.js` | the stats store (never leaves the phone), summaries, choosing tasks for study sessions, today's plan |
 | `17-net.js` | web requests for AI and services (native on Android, fetch in a browser) |
@@ -28,7 +28,7 @@ The rule that shapes everything: **the app knows nothing about any subject.** Le
 | `22-nav.js` | the two tab bars (app and module) |
 | `23-look.js` | `applySettings()`: theme, AMOLED, glass, Smoothness, palette/presets, fonts, size; portrait on phones |
 | `24-charts.js` | animated SVG charts and loading skeletons (from BingO) |
-| `30-library.js` … `39-customize.js` | screens: library, module tabs, lesson, task views, practice, study sessions (`34b-drill`), exam, Статистики, Табло (`36b-dash`), settings, Профил, customiser |
+| `30-library.js` … `39-customize.js` | screens: library and folders (with module progress sheet), module tabs, lesson, task views, practice, study sessions (`34b-drill`), exam, Статистики, Табло (`36b-dash`), settings, Профил, customiser |
 | `41-ai.js`, `42-services.js`, `43-connect.js` | AI providers and features; home server (WebDAV) and Google; their settings screens |
 | `40-native.js` | files in and out: Android bridge, or the browser when testing on a PC |
 | `99-boot.js` | start |

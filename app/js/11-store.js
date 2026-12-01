@@ -48,12 +48,33 @@ const APP_DEFAULT = {
   settings: { lang: 'auto', theme: 'auto', sound: true, motion: true, shuffle: false, haptics: true,
     glass: true, smooth: 'auto', textSize: 1, radius: 1, depth: 0, font: 'sofia', palette: null, preset: null, moduleColors: true },
   xp: 0, days: {}, streak: { n: 0, last: null, best: 0 }, order: [],
+  folders: [],                                /* user-created folders in Library (D17): [{ id, name, icon, color, modules: [] }] */
   profile: { name: '', avatar: '🎓', color: '#007AFF', joined: null },
   goals: { daily: 30, modules: {} },          /* daily XP goal; per module { date: 'YYYY-MM-DD', target: number } */
   gems: 0, freezes: 0, frozen: [],            /* streak freezes held, and the days they covered */
   ach: {}, counts: { tasks: 0, right: 0, lessons: 0, perfect: 0, exams: 0, goals: 0 }
 };
 let APP = JSON.parse(JSON.stringify(APP_DEFAULT));
+function cleanFolders(list) {
+  if (!Array.isArray(list)) return [];
+  const seenMod = new Set(), seenId = new Set(), out = [];
+  for (const f of list) {
+    if (!isObj(f) || typeof f.name !== 'string' || !f.name.trim()) continue;
+    const id = typeof f.id === 'string' && f.id && !seenId.has(f.id) ? f.id : uid();
+    seenId.add(id);
+    const modules = [];
+    if (Array.isArray(f.modules)) {
+      for (const m of f.modules) if (typeof m === 'string' && m && !seenMod.has(m)) { seenMod.add(m); modules.push(m); }
+    }
+    out.push({
+      id, name: f.name.trim().slice(0, 40),
+      icon: typeof f.icon === 'string' && f.icon ? f.icon : '📁',
+      color: typeof f.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(f.color) ? f.color : '#007AFF',
+      modules
+    });
+  }
+  return out;
+}
 function mergeApp(v) {
   const d = JSON.parse(JSON.stringify(APP_DEFAULT));
   if (!isObj(v)) return d;
@@ -62,6 +83,7 @@ function mergeApp(v) {
   if (!isObj(out.goals.modules)) out.goals.modules = {};
   for (const k of ['days', 'ach']) if (!isObj(out[k])) out[k] = {};
   for (const k of ['order', 'frozen']) if (!Array.isArray(out[k])) out[k] = [];
+  out.folders = cleanFolders(v.folders);
   if (!out.profile.joined) out.profile.joined = Date.now();
   return out;
 }

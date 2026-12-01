@@ -213,3 +213,57 @@ Object.assign(STR.en, {
   'gg.sheetText': 'Every answer becomes a row in the sheet "Shelly — answers" (for Looker Studio, as in BingO). Only new rows are sent.', 'gg.sheetSend': 'Send new answers', 'gg.sheetOpen': 'Open the sheet',
   'gg.sheetTitle': 'Shelly — answers', 'gg.sheetDone': { one: '{n} row sent', other: '{n} rows sent' }
 });
+
+/* ---------- 0.7: library folders and module progress (D17) ---------- */
+Object.assign(STR.bg, {
+  'fld.title': 'Папки', 'fld.one': 'Папка', 'fld.new': 'Нова папка', 'fld.edit': 'Редактирай папка',
+  'fld.name': 'Име на папката', 'fld.namePh': 'напр. ДЗИ 2027, Електроника…', 'fld.nameReq': 'Въведи име на папката.',
+  'fld.icon': 'Икона', 'fld.color': 'Цвят', 'fld.modules': 'Модули в папката',
+  'fld.modulesHint': 'Избери един или повече модула. Модул от друга папка ще се премести тук.',
+  'fld.pickMods': 'Добави или махни модули', 'fld.none': 'Без папка', 'fld.noneFull': 'Без папка (Библиотека)',
+  'fld.inOther': 'в „{name}“', 'fld.move': 'Премести в папка', 'fld.moved': 'Преместено в „{name}“',
+  'fld.removedFrom': 'Извадено от папката', 'fld.created': 'Папката е създадена', 'fld.saved': 'Папката е запазена',
+  'fld.delete': 'Изтрий папката', 'fld.deleteTitle': 'Изтриване на папка',
+  'fld.deleteText': '„{name}“ ще бъде изтрита. Модулите вътре няма да се изтрият — ще се върнат в Библиотеката.',
+  'fld.deleted': 'Папката е изтрита', 'fld.empty': 'Тази папка е празна',
+  'fld.emptyText': 'Сложи вътре един или повече модула, за да ги държиш заедно и да следиш общия им прогрес.',
+  'fld.menu': 'Меню на папката', 'fld.moveUp': 'Премести нагоре', 'fld.moveDown': 'Премести надолу',
+  'fld.other': 'Други модули', 'fld.addHere': 'Добави модул в папката', 'fld.addTo': 'Сложи в папка',
+  'fld.noMods': 'Още нямаш добавени модули.',
+  'n.modules': { one: '{n} модул', other: '{n} модула' },
+  'prog.title': 'Прогрес', 'prog.module': 'Прогрес по модула', 'prog.view': 'Виж прогреса',
+  'prog.detail': 'Подробен прогрес', 'prog.openMod': 'Отвори модула',
+  'prog.notStarted': 'Още не е започнат', 'prog.inProgress': 'В процес', 'prog.completed': 'Завършен',
+  'prog.units': 'Раздели', 'prog.tasks': 'Решени задачи', 'prog.byUnit': 'По раздели',
+  'prog.tried': { one: '{n} започнат', other: '{n} започнати' },
+  'prog.best': 'най-добро {p}%', 'prog.done': 'Завършен', 'prog.unstarted': 'Незапочнат',
+  'prog.noUnits': 'Този модул няма раздели с уроци.',
+  'prog.tasksOf': '{done} от {total} задачи', 'prog.accuracy': 'точност {p}%',
+  'prog.noExamYet': 'Не е решаван', 'prog.summary': '{pct}% · {line}'
+});
+Object.assign(STR.en, {
+  'fld.title': 'Folders', 'fld.one': 'Folder', 'fld.new': 'New folder', 'fld.edit': 'Edit folder',
+  'fld.name': 'Folder name', 'fld.namePh': 'e.g. Exams 2027, Electronics…', 'fld.nameReq': 'Enter a folder name.',
+  'fld.icon': 'Icon', 'fld.color': 'Colour', 'fld.modules': 'Modules in this folder',
+  'fld.modulesHint': 'Pick one or more modules. A module from another folder will move here.',
+  'fld.pickMods': 'Add or remove modules', 'fld.none': 'No folder', 'fld.noneFull': 'No folder (Library)',
+  'fld.inOther': 'in "{name}"', 'fld.move': 'Move to folder', 'fld.moved': 'Moved to "{name}"',
+  'fld.removedFrom': 'Removed from folder', 'fld.created': 'Folder created', 'fld.saved': 'Folder saved',
+  'fld.delete': 'Delete folder', 'fld.deleteTitle': 'Delete folder',
+  'fld.deleteText': '"{name}" will be deleted. The modules inside won\'t be deleted — they will return to your Library.',
+  'fld.deleted': 'Folder deleted', 'fld.empty': 'This folder is empty',
+  'fld.emptyText': 'Put one or more modules in here to keep them together and see their combined progress.',
+  'fld.menu': 'Folder menu', 'fld.moveUp': 'Move up', 'fld.moveDown': 'Move down',
+  'fld.other': 'Other modules', 'fld.addHere': 'Add a module to this folder', 'fld.addTo': 'Put in a folder',
+  'fld.noMods': 'You have no modules yet.',
+  'n.modules': { one: '{n} module', other: '{n} modules' },
+  'prog.title': 'Progress', 'prog.module': 'Module progress', 'prog.view': 'View progress',
+  'prog.detail': 'Detailed progress', 'prog.openMod': 'Open module',
+  'prog.notStarted': 'Not started yet', 'prog.inProgress': 'In progress', 'prog.completed': 'Completed',
+  'prog.units': 'Units', 'prog.tasks': 'Tasks solved', 'prog.byUnit': 'By unit',
+  'prog.tried': { one: '{n} in progress', other: '{n} in progress' },
+  'prog.best': 'best {p}%', 'prog.done': 'Done', 'prog.unstarted': 'Not started',
+  'prog.noUnits': 'This module has no lesson units.',
+  'prog.tasksOf': '{done} of {total} tasks', 'prog.accuracy': '{p}% accuracy',
+  'prog.noExamYet': 'Not attempted', 'prog.summary': '{pct}% · {line}'
+});

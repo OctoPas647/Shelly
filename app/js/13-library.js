@@ -80,7 +80,60 @@ async function resetModule(id, wipeStats) {
 /* D6: removing a module keeps its stats; they come back if the same module id is added again */
 async function removeModule(id) {
   await idb.delPrefix('media', id + '\n'); await idb.del('modules', id); await idb.del('progress', id); await idb.del('kv', 'exam:' + id);
-  forgetModule(id); APP.order = APP.order.filter(x => x !== id); saveApp();
+  forgetModule(id); APP.order = APP.order.filter(x => x !== id);
+  for (const f of APP.folders) f.modules = f.modules.filter(x => x !== id);
+  saveApp();
+}
+
+/* ---------- Library folders (docs/DECISIONS.md D17) ---------- */
+const FOLDER_ICONS = ['📁', '📚', '🎓', '🧮', '🔬', '💻', '⚡', '🌍', '📝', '🧠', '🎨', '🎵', '🏆', '🚀', '📌', '⭐'];
+const FOLDER_COLORS = ['#007AFF', '#0E9BDB', '#34C759', '#F5A800', '#FF9500', '#FF2D55', '#AF52DE', '#5856D6', '#1C1C1E', '#8E8E93'];
+const folderById = id => (APP.folders || []).find(f => f.id === id) || null;
+const folderOf = modId => (APP.folders || []).find(f => f.modules.includes(modId)) || null;
+
+function assignFolderModules(folder, modIds) {
+  const ids = [...new Set((modIds || []).filter(x => typeof x === 'string' && x))];
+  const set = new Set(ids);
+  for (const f of APP.folders) if (f !== folder) f.modules = f.modules.filter(x => !set.has(x));
+  folder.modules = ids;
+}
+function createFolder({ name, icon = '📁', color = '#007AFF', modules = [] }) {
+  const nm = String(name || '').trim().slice(0, 40);
+  if (!nm) return null;
+  const f = { id: uid(), name: nm, icon: icon || '📁', color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#007AFF', modules: [] };
+  APP.folders.push(f);
+  assignFolderModules(f, modules);
+  saveApp();
+  return f;
+}
+function updateFolder(id, patch) {
+  const f = folderById(id); if (!f) return null;
+  if (patch.name != null) { const nm = String(patch.name).trim().slice(0, 40); if (!nm) return null; f.name = nm; }
+  if (patch.icon) f.icon = patch.icon;
+  if (patch.color && /^#[0-9a-fA-F]{6}$/.test(patch.color)) f.color = patch.color;
+  if (Array.isArray(patch.modules)) assignFolderModules(f, patch.modules);
+  saveApp();
+  return f;
+}
+function setModuleFolder(modId, folderId) {
+  for (const f of APP.folders) f.modules = f.modules.filter(x => x !== modId);
+  const target = folderId ? folderById(folderId) : null;
+  if (target) target.modules.push(modId);
+  saveApp();
+  return target;
+}
+function moveFolder(id, dir) {
+  const i = APP.folders.findIndex(f => f.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= APP.folders.length) return false;
+  [APP.folders[i], APP.folders[j]] = [APP.folders[j], APP.folders[i]];
+  saveApp();
+  return true;
+}
+function deleteFolder(id) {
+  const before = APP.folders.length;
+  APP.folders = APP.folders.filter(f => f.id !== id);
+  if (APP.folders.length !== before) saveApp();
+  return APP.folders.length !== before;
 }
 
 /* Media: Blob URLs, made on demand and reused */

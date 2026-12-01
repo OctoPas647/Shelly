@@ -27,7 +27,8 @@ const resumeHTML = (c) => c.runningExam ? `<button class="resume" data-resume la
 function moduleClicks(el, c) {
   const { m, p } = c, id = m.id;
   el.addEventListener('click', e => {
-    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume],[data-gotab],[data-drill]'); if (!a) return;
+    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume],[data-gotab],[data-drill],[data-progress]'); if (!a) return;
+    if (a.hasAttribute('data-progress')) return moduleProgressSheet(id, { inModule: true });
     if (a.dataset.drill) return go('drill', { id, kind: a.dataset.drill });
     if (a.dataset.lesson) return go('lesson', { id, lesson: a.dataset.lesson });
     if (a.dataset.exam) return startExam(m, a.dataset.exam, !!c.runningExam);
@@ -68,7 +69,7 @@ SCREENS.module = async (el, { id }) => {
     <div class="hero">
       ${topbar('', { right: `<button class="iconbtn" data-menu aria-label="${esc(t('mod.menu'))}">${icon('more')}</button>`, cls: 'on-accent no-large' })}
       <div class="hero-body"><div class="hero-icon">${modIcon(m)}</div><div class="hero-text"><h1>${esc(m.title)}</h1>${m.subtitle ? `<p>${esc(m.subtitle)}</p>` : ''}</div>
-      ${ring(st.pct, Math.round(st.pct * 100) + '%', 'on-accent')}</div>
+      <button class="hero-ring" data-progress type="button" aria-label="${esc(t('prog.view'))}" title="${esc(t('prog.view'))}">${ring(st.pct, Math.round(st.pct * 100) + '%', 'on-accent')}</button></div>
       <div class="hero-stats" lang="${UI_LANG}">${st.total ? `<span>${icon('book')}${esc(tn('n.lessonsDone', st.total, { done: st.done }))}</span>` : ''}${m.exams.length ? `<span>${icon('layers')}${esc(tn('n.examsDone', p.exams.length))}</span>` : ''}<span>${icon('bolt')}${p.xp || 0} XP</span>${days != null && days >= 0 ? `<span>${icon('calendar')}${esc(days === 0 ? t('goal.examToday') : tn('goal.daysLeft', days))}</span>` : ''}</div>
     </div>
     <div class="pad">
@@ -94,14 +95,15 @@ SCREENS.mexams = async (el, { id }) => {
 /* ---------- Още: share, goal and exam date, about, reset, remove ---------- */
 SCREENS.mmore = async (el, { id }) => {
   const c = await moduleCtx(el, id); if (!c) return;
-  const { m, p } = c, goal = APP.goals.modules[m.id] || {};
+  const { m, p, st } = c, goal = APP.goals.modules[m.id] || {}, fld = folderOf(m.id);
+  const progSub = t('prog.summary', { pct: Math.round(st.pct * 100), line: st.total ? tn('n.lessonsDone', st.total, { done: st.done }) : tn('n.examsDone', st.examsTaken) });
   const row = (act, ic, label, sub = '', cls = '') => `<button class="ios-row ${cls}" data-act="${act}"><span class="ios-ic">${icon(ic)}</span><span class="ios-row-text"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('next', 'chev')}</button>`;
   el.innerHTML = `${modBar(m, t('tab.more'))}<div class="pad" lang="${UI_LANG}">
     <div class="modpreview"><div class="mc-icon">${modIcon(m)}</div><div><b lang="${esc(m.lang)}">${esc(m.title)}</b>${m.subtitle ? `<small lang="${esc(m.lang)}">${esc(m.subtitle)}</small>` : ''}<small>${esc(t('mod.version', { v: m.version }))}${m.author ? ' · ' + esc(t('mod.by', { a: m.author })) : ''}</small></div></div>
     <h3 class="ios-group-title">${esc(t('more.study'))}</h3>
-    <div class="ios-group">${svc().google.on ? row('gcal', 'calendar', t('gg.calOne'), t('gg.calOneHint')) : ''}${row('goal', 'calendar', t('goal.module'), goal.date ? t('goal.line', { d: fmtWhen(new Date(goal.date + 'T12:00').getTime(), { day: 'numeric', month: 'long', year: 'numeric' }), r: goal.target != null ? goal.target : '—' }) : t('goal.none'))}</div>
+    <div class="ios-group">${row('progress', 'chart', t('prog.module'), progSub)}${svc().google.on ? row('gcal', 'calendar', t('gg.calOne'), t('gg.calOneHint')) : ''}${row('goal', 'calendar', t('goal.module'), goal.date ? t('goal.line', { d: fmtWhen(new Date(goal.date + 'T12:00').getTime(), { day: 'numeric', month: 'long', year: 'numeric' }), r: goal.target != null ? goal.target : '—' }) : t('goal.none'))}</div>
     <h3 class="ios-group-title">${esc(t('more.module'))}</h3>
-    <div class="ios-group">${row('share', 'share', t('mod.share'))}${row('about', 'info', t('mod.about'))}</div>
+    <div class="ios-group">${row('folder', 'folder', t('fld.one'), fld ? `${fld.icon || '📁'} ${fld.name}` : t('fld.none'))}${row('share', 'share', t('mod.share'))}${row('about', 'info', t('mod.about'))}</div>
     <h3 class="ios-group-title">${esc(t('more.danger'))}</h3>
     <div class="ios-group">${row('reset', 'reset', t('mod.reset'), '', 'danger-text')}${row('remove', 'trash', t('mod.remove'), '', 'danger-text')}</div></div>`;
   hydrateMedia(el, m.id);
@@ -127,7 +129,10 @@ function examHistory(m, p, examId) {
 }
 
 async function moduleMenu(m, p) {
+  const fld = folderOf(m.id);
   const v = await sheet({ title: m.title, body: '', actions: [
+    { id: 'progress', label: t('prog.view'), icon: 'chart', kind: 'ghost row' },
+    { id: 'folder', label: fld ? `${t('fld.move')} · ${fld.name}` : t('fld.move'), icon: 'folder', kind: 'ghost row' },
     { id: 'share', label: t('mod.share'), icon: 'share', kind: 'ghost row' },
     { id: 'goal', label: t('goal.module'), icon: 'calendar', kind: 'ghost row' },
     { id: 'about', label: t('mod.about'), icon: 'info', kind: 'ghost row' },
@@ -136,6 +141,8 @@ async function moduleMenu(m, p) {
   if (v) moduleAction(m, p, v);
 }
 async function moduleAction(m, p, v) {
+  if (v === 'progress') return moduleProgressSheet(m.id, { inModule: true });
+  if (v === 'folder') return moveToFolderSheet(m.id).then(ok => ok && refresh());
   if (v === 'share') return shareFlow(m, p);
   if (v === 'about') return aboutModule(m);
   if (v === 'goal') return goalSheet(m).then(ok => ok && refresh());
