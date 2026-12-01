@@ -5,3 +5,7 @@ platforms/android/signing/
 __pycache__/
 node_modules/
 *.log
+platforms/android/local.properties
+platforms/android/.gradle/
+platforms/android/app/build/
+platforms/android/build/

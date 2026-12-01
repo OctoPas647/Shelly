@@ -1,9 +1,10 @@
 {
   "appName": "Shelly",
-  "version": "0.3.0",
-  "androidVersionCode": 3,
+  "version": "0.6.0",
+  "androidVersionCode": 6,
   "androidPackage": "app.shelly",
   "androidMinSdk": 24,
-  "androidTargetSdk": 34,
-  "themeColor": "#F6F3EC"
+  "androidTargetSdk": 35,
+  "themeColor": "#F2F2F7",
+  "googleClientId": ""
 }

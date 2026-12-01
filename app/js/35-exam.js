@@ -168,9 +168,10 @@ async function examFinish(el, m, x, st, nav) {
   const points = roundTo(sum(results.map(r => r.points)), 2), max = x.max;
   const prog = await loadProgress(m.id), scale = m.scales[x.scale], res = applyScale(scale, points, max, m.lang);
   const rec = { exam: x.id, at: new Date().toISOString(), points, max, value: res.value, secs: Math.round(((st.ended || Date.now()) - st.started) / 1000), seed: st.seed, answers };
-  results.forEach((r, i) => recordTask(prog, items[i].task, r));
+  results.forEach((r, i) => { recordTask(prog, items[i].task, r); statsAnswer(m, items[i].task, r, { mode: 'e', mistake: r.status !== 'right' ? mistakeOf(items[i].task, answers[i], m.lang) : null }); });
+  statsSession(m, 'e', items.length, results.filter(r => r.status === 'right').length, rec.secs);
   prog.exams.push(rec); if (prog.exams.length > 50) prog.exams.shift();
-  addXP(prog, XP.exam + Math.round(res.pct * 60));
+  finishExam(); addXP(prog, XP.exam + Math.round(res.pct * 60));
   st.done = true; await saveProgress(prog); await idb.del('kv', 'exam:' + m.id);
   nav.guard = null;
   if (res.pass !== false && res.pct >= 0.5) { sound('done'); confetti(); }

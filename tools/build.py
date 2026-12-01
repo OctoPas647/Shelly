@@ -10,8 +10,8 @@ Shelly build tool. Run from anywhere:
   python tools/build.py bump [patch|minor|major]   raise the version number
 
 The app itself never contains a module: modules are separate .zip files you add inside the app.
-Only Python 3.9+ is needed for web/serve/modules. Android also needs a JDK (17+) and the Android SDK
-with build-tools 35+ and platform 34 (see README.md).
+Only Python 3.9+ is needed for web/serve/modules. Android also needs a JDK (17+) and the Android SDK with
+platform 36 and build-tools 35; Gradle comes with platforms/android/gradlew (see README.md).
 """
 import functools, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, zipfile
 
@@ -28,7 +28,7 @@ def say(msg): print(f'  {msg}', flush=True)
 def js_files(): return sorted((ROOT / 'app/js').glob('*.js'))
 
 def js_bundle():
-    head = f'const APP_NAME = {json.dumps(CFG["appName"])}, APP_VERSION = {json.dumps(CFG["version"])};\n'
+    head = f'const APP_NAME = {json.dumps(CFG["appName"])}, APP_VERSION = {json.dumps(CFG["version"])}, GOOGLE_CLIENT_ID = {json.dumps(os.environ.get("SHELLY_GOOGLE_CLIENT_ID") or CFG.get("googleClientId", ""))};\n'
     parts = [head, '/* ==== app/vendor/katex.min.js ==== */\n' + read('app/vendor/katex.min.js')]
     parts += [f'/* ==== {f.relative_to(ROOT).as_posix()} ==== */\n' + read(f) for f in js_files()]
     return '\n;\n'.join(parts)
@@ -129,36 +129,15 @@ def run(cmd):
         print(r.stdout[-3000:], r.stderr[-3000:]); sys.exit(f'Step failed: {pathlib.Path(str(cmd[0])).name}')
     return r.stdout
 
-def build_android():
-    sdk = find_sdk()
-    bt = sorted((d for d in (sdk / 'build-tools').iterdir() if d.is_dir()), key=lambda d: vkey(d.name))[-1]
-    if vkey(bt.name) < (35,): say(f'warning: build-tools {bt.name} found; 35+ is recommended')
-    tgt = CFG['androidTargetSdk']
-    plats = sorted((d for d in (sdk / 'platforms').glob('android-*') if (d / 'android.jar').exists()), key=lambda d: vkey(d.name.split('-')[1]))
-    plat = next((d for d in plats if d.name == f'android-{tgt}'), plats[-1] if plats else None)
-    if not plat: sys.exit('No Android platform installed. Install "platforms;android-34" with sdkmanager.')
-    jar = plat / 'android.jar'
-    pa = ROOT / 'platforms/android'; b = BUILD / 'android'
-    if b.exists(): shutil.rmtree(b)
-    for d in ('res', 'assets', 'gen', 'classes', 'dex'): (b / d).mkdir(parents=True)
-    shutil.copytree(pa / 'res', b / 'res', dirs_exist_ok=True)
-    shutil.copytree(ROOT / 'assets/icons/android', b / 'res', dirs_exist_ok=True)
-    write(b / 'assets/index.html', page(pre_script='<script>\n' + read('platforms/android/bridge.js') + '\n</script>'))
-    copy_fonts(b / 'assets')
-    pkg = CFG['androidPackage']
-    write(b / 'AndroidManifest.xml', read('platforms/android/AndroidManifest.xml').replace('package="app.shelly"', f'package="{pkg}"').replace('app.shelly.files', f'{pkg}.files'))
-    write(b / 'res/values/strings.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">{CFG["appName"]}</string>\n</resources>\n')
-    say(f'android  SDK {sdk} · build-tools {bt.name} · {plat.name}')
-    run([tool(bt, 'aapt2'), 'compile', '--dir', b / 'res', '-o', b / 'res.zip'])
-    run([tool(bt, 'aapt2'), 'link', '-o', b / 'base.apk', '-I', jar, '--manifest', b / 'AndroidManifest.xml', '-R', b / 'res.zip', '--java', b / 'gen', '-A', b / 'assets',
-         '--min-sdk-version', CFG['androidMinSdk'], '--target-sdk-version', tgt, '--version-code', CFG['androidVersionCode'], '--version-name', CFG['version'],
-         '--auto-add-overlay', '-0', 'woff2'])
-    java = sorted((pa / 'java').rglob('*.java')) + sorted((b / 'gen').rglob('*.java'))
-    run([java_tool('javac'), '-nowarn', '-Xlint:-options', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-bootclasspath', jar, '-classpath', jar, '-d', b / 'classes'] + java)
-    run([tool(bt, 'd8'), '--release', '--min-api', CFG['androidMinSdk'], '--lib', jar, '--output', b / 'dex'] + sorted((b / 'classes').rglob('*.class')))
-    unsigned = b / 'unsigned.apk'; shutil.copy2(b / 'base.apk', unsigned)
-    with zipfile.ZipFile(unsigned, 'a', zipfile.ZIP_DEFLATED) as zf: zf.write(b / 'dex' / 'classes.dex', 'classes.dex')
-    run([tool(bt, 'zipalign'), '-p', '-f', '4', unsigned, b / 'aligned.apk'])
+def gradle_cmd(pa):
+    w = pa / ('gradlew.bat' if os.name == 'nt' else 'gradlew')
+    if w.exists(): return [str(w)]
+    g = shutil.which('gradle')
+    if not g: sys.exit('Gradle is needed for the Android build (platforms/android/gradlew, or Gradle 8.13+ on PATH).')
+    return [g]
+
+def ensure_signing(pa):
+    """platforms/android/signing/: the key every update must be signed with (made on the first build; never commit it)"""
     sj = pa / 'signing' / 'signing.json'
     if not sj.exists():
         import secrets
@@ -170,9 +149,29 @@ def build_android():
         say('no signing key found: creating a new one (keep platforms/android/signing/ safe: updates must be signed with the same key)')
         run([java_tool('keytool'), '-genkeypair', '-keystore', ks, '-alias', sg['alias'], '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
              '-storepass', sg['storePassword'], '-keypass', sg['keyPassword'], '-dname', 'CN=Shelly, O=Shelly'])
+    return sg, ks
+
+def build_android():
+    """Since 0.6 the APK is built with Gradle (docs/DECISIONS.md D15): Google sign-in needs Google Play services, which
+    come as Gradle libraries. This step writes the page, fonts, manifest and app name into build/android-gradle/ and
+    runs the Gradle project in platforms/android -> dist/android/Shelly-<version>.apk. Same signing key as before."""
+    sdk = find_sdk()
+    pa = ROOT / 'platforms/android'; g = BUILD / 'android-gradle'
+    if g.exists(): shutil.rmtree(g)
+    write(g / 'assets/index.html', page(pre_script='<script>\n' + read('platforms/android/bridge.js') + '\n</script>'))
+    copy_fonts(g / 'assets')
+    man = read('platforms/android/AndroidManifest.xml').replace(' package="app.shelly"', '').replace('android:authorities="app.shelly.files"', 'android:authorities="${applicationId}.files"')
+    write(g / 'AndroidManifest.xml', man)
+    shutil.copytree(pa / 'res', g / 'res')
+    write(g / 'res/values/strings.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">{CFG["appName"]}</string>\n</resources>\n')
+    ensure_signing(pa)
+    write(pa / 'local.properties', f'sdk.dir={str(sdk).replace(chr(92), "/")}\n')
+    say(f'android  SDK {sdk} · Gradle')
+    r = subprocess.run(gradle_cmd(pa) + ['-p', str(pa), ':app:assembleRelease', '--console=plain', '-q'], cwd=pa)
+    if r.returncode: sys.exit('Gradle build failed.')
+    apk = pa / 'app/build/outputs/apk/release/app-release.apk'
     out = DIST / 'android' / f"{CFG['appName']}-{CFG['version']}.apk"; out.parent.mkdir(parents=True, exist_ok=True)
-    run([tool(bt, 'apksigner'), 'sign', '--ks', ks, '--ks-key-alias', sg['alias'], '--ks-pass', 'pass:' + sg['storePassword'], '--key-pass', 'pass:' + sg['keyPassword'], '--out', out, b / 'aligned.apk'])
-    run([tool(bt, 'apksigner'), 'verify', out])
+    shutil.copy2(apk, out)
     say(f'android  -> {out.relative_to(ROOT)}  ({out.stat().st_size // 1024} KB)')
     return out
 

@@ -1,0 +1,9 @@
+// Shelly's Android app: a WebView around the page, plus Google sign-in (Calendar, Drive, Sheets) through
+// Google Play services (docs/DECISIONS.md D15). tools/build.py android prepares build/android-gradle/ and runs this build.
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'Shelly'
+include ':app'

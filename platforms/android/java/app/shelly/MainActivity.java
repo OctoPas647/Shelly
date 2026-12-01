@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -53,14 +54,17 @@ public class MainActivity extends Activity {
     Uri pendingIncoming;
     volatile boolean pageReady = false;
 
+    GoogleAuthBridge auth;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyOrientation();
         root = new FrameLayout(this);
         web = new WebView(this);
         if (Build.VERSION.SDK_INT >= 26) web.setDefaultFocusHighlightEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(Color.parseColor("#F6F3EC"));
+        web.setBackgroundColor(Color.parseColor("#F2F2F7"));
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         hideNavigationBar();
@@ -72,11 +76,15 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
-        s.setTextZoom(100);
+        applyFontScale();
         s.setUserAgentString(s.getUserAgentString() + " ShellyApp/1.0");
 
         web.addJavascriptInterface(new UiBridge(), "AndroidUI");
         web.addJavascriptInterface(new FilesBridge(), "AndroidFiles");
+        /* requests to your AI providers and home server, without CORS (D9, D10) */
+        web.addJavascriptInterface(new NetBridge(this, web), "AndroidNet");
+        /* Google sign-in for Calendar, Drive and Sheets (D15) */
+        try { auth = new GoogleAuthBridge(this, web); web.addJavascriptInterface(auth, "AndroidAuth"); } catch (Throwable t) { auth = null; }
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -236,6 +244,7 @@ public class MainActivity extends Activity {
     /* ---------- results from the file picker and "save as" ---------- */
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (auth != null && auth.onActivityResult(req, result, data)) return;
         if (req == REQ_PICK) {
             if (pickCallback != null) {
                 Uri u = result == RESULT_OK && data != null ? data.getData() : null;
@@ -276,8 +285,47 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); web.onResume(); hideNavigationBar(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
+    /* the phone's light/dark setting, for the app's "System" theme */
+    boolean systemNight() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        applyOrientation();   /* folding or unfolding a foldable changes the screen */
+        applyFontScale();
+        js("window.__systemTheme && __systemTheme()");
+    }
+
+    /* From BingO: portrait on phones; any orientation on tablets, unfolded foldables and near-square screens
+       (smallest width 600 dp or more, or the long side at most 1.45 x the short side). Measured on the whole display. */
+    void applyOrientation() {
+        try {
+            int w, h;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Rect b = getWindowManager().getMaximumWindowMetrics().getBounds(); w = b.width(); h = b.height();
+            } else {
+                android.util.DisplayMetrics m = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(m); w = m.widthPixels; h = m.heightPixels;
+            }
+            float density = getResources().getDisplayMetrics().density;
+            float shortDp = Math.min(w, h) / density, ratio = Math.max(w, h) / (float) Math.max(1, Math.min(w, h));
+            boolean free = shortDp >= 600 || ratio <= 1.45f;
+            int want = free ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            if (getRequestedOrientation() != want) setRequestedOrientation(want);
+        } catch (Exception e) { /* keep whatever the system chose */ }
+    }
+
+    /* Text follows Android's font size setting (accessibility); the in-app text size multiplies on top */
+    void applyFontScale() {
+        float scale = getResources().getConfiguration().fontScale;
+        if (scale <= 0) scale = 1f;
+        if (web != null) web.getSettings().setTextZoom(Math.round(scale * 100f));
+    }
+
     /* System bars follow the app theme */
     class UiBridge {
+        @JavascriptInterface
+        public boolean night() { return systemNight(); }
+
         @JavascriptInterface
         public void bars(final String hex, final boolean dark) {
             runOnUiThread(new Runnable() { @Override public void run() {

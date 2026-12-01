@@ -14,13 +14,22 @@ The rule that shapes everything: **the app knows nothing about any subject.** Le
 | `01-zip.js` | `readZip`, `writeZip`: zip files without libraries (the browser's own deflate) |
 | `02-module-format.js` | `checkModule` (every rule in MODULE-FORMAT.md, with readable errors), `prepareModule` (defaults, lookup tables, `ref`s resolved) |
 | `03-scoring.js` | `scoreTask` for every task type, `applyScale` (points → the module's result), number and text matching rules |
-| `10-i18n.js` | the app's own words in Bulgarian and English; `t()` and `tn()` (plural forms) |
+| `04-study.js` | study data in modules (skills, mistakes, goal, twins + a safe formula language) and the models: BKT mastery, Leitner review, Elo leagues, the forecast |
+| `10-i18n.js`, `10b-i18n-more.js` | the app's own words in Bulgarian and English; `t()` and `tn()` (plural forms) |
 | `11-store.js` | IndexedDB: installed modules, their media, progress, app-wide state |
 | `12-rich.js` | markdown-lite + KaTeX math; escapes everything, so a module can never inject HTML |
 | `13-library.js` | add (inspect → choose progress → install), share (export with or without progress), reset, remove, media URLs |
-| `14-progress.js` | per-module progress, XP and streak |
-| `20-ui.js` | navigation stack, bottom sheets, toasts, icons, sounds, confetti |
-| `30-library.js` … `37-settings.js` | screens: library, module page, lesson, task views, practice, exam, settings |
+| `14-progress.js` | per-module progress, XP, streak, gems, streak freezes, achievements |
+| `15-backup.js` | backup & restore of everything in one .zip |
+| `16-stats.js` | the stats store (never leaves the phone), summaries, choosing tasks for study sessions, today's plan |
+| `17-net.js` | web requests for AI and services (native on Android, fetch in a browser) |
+| `20-ui.js` | navigation stack with one history "trap", bottom sheets, toasts, icons, sounds, haptics, confetti |
+| `21-motion.js` | `render()`, page transitions, large titles, glass on scroll, reveal, sliding segmented controls |
+| `22-nav.js` | the two tab bars (app and module) |
+| `23-look.js` | `applySettings()`: theme, AMOLED, glass, Smoothness, palette/presets, fonts, size; portrait on phones |
+| `24-charts.js` | animated SVG charts and loading skeletons (from BingO) |
+| `30-library.js` … `39-customize.js` | screens: library, module tabs, lesson, task views, practice, study sessions (`34b-drill`), exam, Статистики, Табло (`36b-dash`), settings, Профил, customiser |
+| `41-ai.js`, `42-services.js`, `43-connect.js` | AI providers and features; home server (WebDAV) and Google; their settings screens |
 | `40-native.js` | files in and out: Android bridge, or the browser when testing on a PC |
 | `99-boot.js` | start |
 
@@ -44,7 +53,8 @@ IndexedDB database `shell`:
 | `modules` | module id | `{ id, json, installedAt, usedAt, bytes }`; `json` is the module.json exactly as received |
 | `media` | `"<id>\n<path>"` | Blobs for the module's pictures, audio, video |
 | `progress` | module id | same shape as `progress.json` in a shared module |
-| `kv` | `app`, `exam:<id>` | settings, XP, streak; an exam in progress (saved on every answer) |
+| `kv` | `app`, `exam:<id>` | settings, profile, XP, gems, achievements, AI and services settings; an exam in progress |
+| `stats` | module id | every answer, skills, rating, review boxes, days, sessions, forecast history (16-stats.js) |
 
 ## Safety of shared modules
 

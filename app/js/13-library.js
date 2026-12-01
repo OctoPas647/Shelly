@@ -72,7 +72,12 @@ async function exportModule(id, withProgress) {
   }
   return { blob: await writeZip(list), name: slug(rec.json.title) + (withProgress ? '-' + slug(t('file.withProgress')) : '') + '.zip' };
 }
-async function resetModule(id) { await idb.put('progress', emptyProgress(id)); await idb.del('kv', 'exam:' + id); }
+/* D6: stats are kept unless the learner asks to clear them too; kept stats get a reset marker (Part 2 stats store) */
+async function resetModule(id, wipeStats) {
+  await idb.put('progress', emptyProgress(id)); await idb.del('kv', 'exam:' + id);
+  if (typeof statsReset === 'function') await statsReset(id, wipeStats);
+}
+/* D6: removing a module keeps its stats; they come back if the same module id is added again */
 async function removeModule(id) {
   await idb.delPrefix('media', id + '\n'); await idb.del('modules', id); await idb.del('progress', id); await idb.del('kv', 'exam:' + id);
   forgetModule(id); APP.order = APP.order.filter(x => x !== id); saveApp();

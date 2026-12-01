@@ -5,9 +5,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = vm.createContext({ console, Blob, Response, TextEncoder, TextDecoder, DecompressionStream, CompressionStream, Intl, Set, Map });
-const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '10-i18n', '12-rich'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
+const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '04-study', '10-i18n', '10b-i18n-more', '12-rich'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
 /* 12-rich needs KaTeX only for $math$; a stand-in is enough to test tables and code blocks */
-vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig };', ctx);
+vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig, makeTwin, evalExpr, mistakeOf, bktStep, forecastShare, leagueOf, eloStep, boxNext };', ctx);
 const E = ctx.E;
 let fails = 0;
 const ok = (cond, name) => { if (!cond) { fails++; console.log('  FAIL  ' + name); } };
@@ -55,6 +55,34 @@ const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), `${name}:
   eq(E.checkModule(mini({ content: [{ type: 'code', code: '' }] })).errors.length, 1, 'empty code block rejected');
   eq(E.checkModule(mini({ content: [{ type: 'code', code: 'x', file: '../evil.sh' }] })).errors.length, 1, 'code file name with a path rejected');
   eq(E.checkModule(mini({ practice: { tasks: [{ id: 'n', type: 'number', answer: 2.5, tolerance: 0.1, unit: 'mA' }] } })).errors, [], 'number with unit accepted');
+  /* study fields (D7) and models (D8) */
+  const study = { format: 1, id: 'test.study', version: '1', lang: 'bg', title: 'T', scales: { m: matura },
+    skills: [{ id: 'pct', name: 'Проценти', weight: 8 }, { id: 'quad', name: 'Квадратни', weight: 12, unit: 'u' }], mistakes: { add: 'Процентите се събират' },
+    goal: { scale: 'm', max: 100, dates: ['2027-05-19'], target: 5.5 },
+    units: [{ id: 'u', title: 'U', lessons: [{ id: 'l', title: 'L', practice: { tasks: [
+      { id: 'c', type: 'choice', skill: 'pct', difficulty: 2, seconds: 60, options: ['10', '20', '30'], answer: 1, mistakes: [null, null, 'add'] },
+      { id: 'n', type: 'number', vars: { a: { min: 2, max: 9 }, b: { min: 2, max: 9 }, p: 'a*b' }, if: 'a != b', prompt: '{{a}} · {{b}} = ?', answer: '=p', wrong: [{ answer: '=a+b', mistake: 'add' }] },
+      { id: 't', type: 'text', answer: 'да' }] } }] }] };
+  eq(E.checkModule(study).errors, [], 'study fields accepted');
+  eq(E.checkModule({ ...study, skills: [{ id: 'x', name: 'X', weight: -1 }] }).errors.length >= 2, true, 'bad weight and unknown skill rejected');
+  const sm = E.prepareModule(study);
+  eq(sm.taskById.t.skill, 'quad', 'a task without a skill takes its unit\'s skill');
+  eq(sm.goalInfo.max, 100, 'goal max');
+  eq(E.mistakeOf(sm.taskById.c, 2, 'bg'), 'add', 'mistake of a choice option');
+  const tw = E.makeTwin(sm.taskById.n, 'seed1', 'bg'), [a, b] = tw.prompt.split(' · ').map(x => parseFloat(x));
+  ok(a !== b && tw.answer === a * b && tw.id === 'n', 'twin: numbers rolled, "if" kept, answer computed, same id');
+  eq(E.mistakeOf(tw, String(a + b), 'bg'), 'add', 'twin: a known wrong answer is recognised');
+  eq(E.makeTwin(sm.taskById.n, 'seed1', 'bg').prompt, tw.prompt, 'twin: same seed, same task');
+  eq(E.evalExpr('2^3 + sqrt(16) * (1 - 0.5) + max(1, 7) % 4'), 13, 'formulas');
+  ok(E.checkModule({ ...study, units: [{ id: 'u', title: 'U', lessons: [{ id: 'l', title: 'L', practice: { tasks: [{ id: 'z', type: 'number', vars: { a: { min: 1, max: 2 } }, answer: '=a+window' }] } }] }] }).errors.length === 1, 'formulas cannot reach anything outside');
+  let st = { p: 0.3, n: 0 }; for (let i = 0; i < 12; i++) { st = { p: E.bktStep(st, true, 0.2), n: st.n + 1 }; }
+  ok(st.p > 0.85, 'mastery rises with right answers');
+  ok(E.bktStep({ p: 0.8, n: 10 }, false, 0.2) < 0.8, 'a mistake never raises mastery');
+  const fc = E.forecastShare(sm, { pct: { p: 0.9, n: 10 }, quad: { p: 0.5, n: 10 } }, []);
+  ok(Math.abs(fc.v - (0.9 * 0.4 + 0.5 * 0.6)) < 1e-9 && fc.lo < fc.v && fc.hi > fc.v, 'forecast from weighted mastery, with a range');
+  eq(E.leagueOf(1100).id, 'gold', 'league from rating');
+  ok(E.eloStep(1000, 0, 5, 1) > E.eloStep(1000, 0, 1, 1), 'a hard task right raises the rating more');
+  eq(E.boxNext({ box: 2 }, false, 0).box, 0, 'a mistake sends a task back to box 0');
   console.log(fails ? `engine: ${fails} failed` : 'engine tests ok');
 
   /* ---------- 2. modules ---------- */

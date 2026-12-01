@@ -87,7 +87,7 @@ function checkModule(m, files) {
         break;
       case 'text': if (!strs(t.answer)) E(at, '"answer" must be text or a list of accepted texts'); break;
       case 'number':
-        if (!Number.isFinite(t.answer)) E(at, '"answer" must be a number');
+        if (!Number.isFinite(t.answer) && !(isObj(t.vars) && typeof t.answer === 'string' && t.answer.startsWith('='))) E(at, '"answer" must be a number (or "=formula" in a twin task with "vars")');
         if (t.tolerance != null && !(t.tolerance >= 0)) E(at, '"tolerance" must be 0 or more');
         if (t.unit != null && !(typeof t.unit === 'string' && t.unit.length <= 12)) E(at, '"unit" must be short text such as "mA" or "Ω"');
         break;
@@ -160,6 +160,7 @@ function checkModule(m, files) {
     });
   });
   for (const [at, id] of refs) if (!taskIds.has(id)) E(at, `refers to task "${id}", which does not exist`);
+  checkStudy(m, taskIds, unitIds, scales, E, W);   /* skills, mistakes, goal, difficulty, twins (04-study.js, D7) */
   if (!arr(m.units).length && !arr(m.exams).length) E('module', 'has no lessons and no exams');
   return { errors, warnings };
 }
@@ -187,6 +188,7 @@ function prepareModule(json) {
   for (const p of Object.values(m.passages)) p.media = arr(p.media).map(blockOf);
   Object.defineProperty(m, 'taskById', { value: tasks, enumerable: false });
   Object.defineProperty(m, 'lessonList', { value: lessons, enumerable: false });
+  prepareStudy(m);
   return m;
 }
 

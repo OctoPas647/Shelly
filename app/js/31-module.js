@@ -1,22 +1,47 @@
 /* ================= A module's own page: exams, units and lessons, and the module menu ================= */
 const blockKinds = l => [...new Set(l.content.map(b => b.type).filter(x => ['image', 'audio', 'video'].includes(x)))];
 
-SCREENS.module = async (el, { id }, nav) => {
+/* A module has its own tab bar (D3): Учене (this screen) · Изпити · Табло (36-dash.js) · Още */
+async function moduleCtx(el, id) {
   const m = await loadModule(id);
-  if (!m) { toast(t('mod.gone')); return home(); }
+  if (!m) { toast(t('mod.gone')); home(); return null; }
   const p = await loadProgress(id), st = moduleStats(m, p), running = await idb.get('kv', 'exam:' + id);
-  moduleLook(el, m);
-  const runningExam = running && m.exams.find(x => x.id === running.exam);
-  const examCard = x => {
-    const best = st.best[x.id], scale = m.scales[x.scale], tries = p.exams.filter(e => e.exam === x.id).length;
-    const res = best ? applyScale(scale, best.points, best.max, m.lang) : null;
-    return `<div class="examcard">
-      <div class="ex-top"><span class="ex-ic">${icon('layers')}</span><div><b>${esc(x.title)}</b>
-        <small lang="${UI_LANG}">${[x.minutes ? t('ex.minutes', { n: x.minutes }) : null, tn('n.tasks', x.count), t('ex.points', { n: fmtPts(x.max, UI_LANG) })].filter(Boolean).map(esc).join(' · ')}</small></div></div>
-      ${x.description ? `<p class="ex-desc">${richInline(x.description)}</p>` : ''}
-      <div class="ex-bottom">${res ? `<button class="best" data-history="${esc(x.id)}" lang="${UI_LANG}">${icon('trophy')}<span>${esc(t('ex.best'))}: <b lang="${esc(m.lang)}">${esc(res.text)}</b> · ${esc(tn('n.tries', tries))}</span></button>` : `<span class="muted small" lang="${UI_LANG}">${esc(t('ex.never'))}</span>`}
-        <button class="btn accent small" data-exam="${esc(x.id)}">${esc(t('ex.start'))}</button></div></div>`;
-  };
+  moduleLook(el, m); el.setAttribute('lang', m.lang);
+  syncDock(NAV[NAV.length - 1].screen, { id });
+  return { m, p, st, running, runningExam: running && m.exams.find(x => x.id === running.exam) };
+}
+/* the nav bar of a module tab: back to the Library, the module's name, its menu */
+const modBar = (m, title) => topbar(esc(title), { right: `<button class="iconbtn" data-menu aria-label="${esc(t('mod.menu'))}">${icon('more')}</button>` });
+
+function examCardHTML(m, p, st, x) {
+  const best = st.best[x.id], scale = m.scales[x.scale], tries = p.exams.filter(e => e.exam === x.id).length;
+  const res = best ? applyScale(scale, best.points, best.max, m.lang) : null;
+  return `<div class="examcard">
+    <div class="ex-top"><span class="ex-ic">${icon('layers')}</span><div><b>${esc(x.title)}</b>
+      <small lang="${UI_LANG}">${[x.minutes ? t('ex.minutes', { n: x.minutes }) : null, tn('n.tasks', x.count), t('ex.points', { n: fmtPts(x.max, UI_LANG) })].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+    ${x.description ? `<p class="ex-desc">${richInline(x.description)}</p>` : ''}
+    <div class="ex-bottom">${res ? `<button class="best" data-history="${esc(x.id)}" lang="${UI_LANG}">${icon('trophy')}<span>${esc(t('ex.best'))}: <b lang="${esc(m.lang)}">${esc(res.text)}</b> · ${esc(tn('n.tries', tries))}</span></button>` : `<span class="muted small" lang="${UI_LANG}">${esc(t('ex.never'))}</span>`}
+      <button class="btn accent small" data-exam="${esc(x.id)}">${esc(t('ex.start'))}</button></div></div>`;
+}
+const resumeHTML = (c) => c.runningExam ? `<button class="resume" data-resume lang="${UI_LANG}">${icon('clock')}<span><b>${esc(t('ex.resume'))}</b><small lang="${esc(c.m.lang)}">${esc(c.runningExam.title)}</small></span>${icon('next')}</button>` : '';
+function moduleClicks(el, c) {
+  const { m, p } = c, id = m.id;
+  el.addEventListener('click', e => {
+    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume],[data-gotab],[data-drill]'); if (!a) return;
+    if (a.dataset.drill) return go('drill', { id, kind: a.dataset.drill });
+    if (a.dataset.lesson) return go('lesson', { id, lesson: a.dataset.lesson });
+    if (a.dataset.exam) return startExam(m, a.dataset.exam, !!c.runningExam);
+    if (a.dataset.history) return examHistory(m, p, a.dataset.history);
+    if (a.dataset.gotab) return goTab(a.dataset.gotab);
+    if (a.hasAttribute('data-resume')) return go('exam', { id, resume: true });
+    if (a.hasAttribute('data-menu')) return moduleMenu(m, p);
+  });
+}
+
+/* ---------- Учене: the path of units and lessons ---------- */
+SCREENS.module = async (el, { id }) => {
+  const c = await moduleCtx(el, id); if (!c) return;
+  const { m, p, st } = c;
   let n = 0;
   const unitHTML = m.units.map(u => {
     const done = u.lessons.filter(l => lessonState(p, l).done).length;
@@ -30,27 +55,59 @@ SCREENS.module = async (el, { id }, nav) => {
         </button></li>`;
       }).join('')}</ol></section>`;
   }).join('');
-  el.setAttribute('lang', m.lang);
+  const goal = APP.goals.modules[m.id], days = goal && goal.date ? daysBetween(todayKey(), goal.date) : null;
+  /* the study engine (D8): what to do today, from the stats */
+  let study = '';
+  if (m.skillList.length) {
+    const sts = await statsGet(m.id), plan = todayPlan(m, sts, goalOf(m).date);
+    study = `<div class="card plan study-card" lang="${UI_LANG}"><h3>${icon('bolt')}${esc(t('ds.today'))}</h3>
+      <p class="muted small">${esc(plan.focus.length ? t('ds.focus', { s: plan.focus.map(k => k.name).join(', ') }) : t('ds.allStrong'))} · ${esc(t('ds.minutes', { a: plan.doneMin, b: plan.minutes }))}</p>
+      <div class="plan-steps">${(plan.steps.length ? plan.steps : ['train']).map((k, i) => `<button class="btn ${i ? 'ghost' : 'accent'} small" data-drill="${k}">${icon(k === 'diag' ? 'target' : k === 'review' ? 'reset' : 'bolt')}${esc(k === 'review' ? t('dr.reviewN', { n: plan.due }) : t('dr.' + k))}</button>`).join('')}</div></div>`;
+  }
   el.innerHTML = `
     <div class="hero">
-      ${topbar('', { right: `<button class="iconbtn" data-menu aria-label="${esc(t('mod.menu'))}">${icon('more')}</button>`, cls: 'on-accent' })}
+      ${topbar('', { right: `<button class="iconbtn" data-menu aria-label="${esc(t('mod.menu'))}">${icon('more')}</button>`, cls: 'on-accent no-large' })}
       <div class="hero-body"><div class="hero-icon">${modIcon(m)}</div><div class="hero-text"><h1>${esc(m.title)}</h1>${m.subtitle ? `<p>${esc(m.subtitle)}</p>` : ''}</div>
       ${ring(st.pct, Math.round(st.pct * 100) + '%', 'on-accent')}</div>
-      <div class="hero-stats" lang="${UI_LANG}">${st.total ? `<span>${icon('book')}${esc(tn('n.lessonsDone', st.total, { done: st.done }))}</span>` : ''}${m.exams.length ? `<span>${icon('layers')}${esc(tn('n.examsDone', p.exams.length))}</span>` : ''}<span>${icon('bolt')}${p.xp || 0} XP</span></div>
+      <div class="hero-stats" lang="${UI_LANG}">${st.total ? `<span>${icon('book')}${esc(tn('n.lessonsDone', st.total, { done: st.done }))}</span>` : ''}${m.exams.length ? `<span>${icon('layers')}${esc(tn('n.examsDone', p.exams.length))}</span>` : ''}<span>${icon('bolt')}${p.xp || 0} XP</span>${days != null && days >= 0 ? `<span>${icon('calendar')}${esc(days === 0 ? t('goal.examToday') : tn('goal.daysLeft', days))}</span>` : ''}</div>
     </div>
     <div class="pad">
-      ${runningExam ? `<button class="resume" data-resume lang="${UI_LANG}">${icon('clock')}<span><b>${esc(t('ex.resume'))}</b><small lang="${esc(m.lang)}">${esc(runningExam.title)}</small></span>${icon('next')}</button>` : ''}
-      ${m.exams.length ? `<h2 class="sec-title" lang="${UI_LANG}">${esc(t('mod.exams'))}</h2>${m.exams.map(examCard).join('')}` : ''}
-      ${m.units.length ? `<h2 class="sec-title" lang="${UI_LANG}">${esc(t('mod.lessons'))}</h2>${unitHTML}` : ''}
+      ${resumeHTML(c)}${study}
+      ${m.units.length ? unitHTML : `<div class="card empty-tab"><p class="muted" lang="${UI_LANG}">${esc(t('mod.onlyExams'))}</p>${m.exams.map(x => examCardHTML(m, p, st, x)).join('')}</div>`}
     </div>`;
+  el.querySelector('.hero .topbar').classList.add('no-large');
   hydrateMedia(el, m.id);
-  el.addEventListener('click', e => {
-    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume]'); if (!a) return;
-    if (a.dataset.lesson) return go('lesson', { id, lesson: a.dataset.lesson });
-    if (a.dataset.exam) return startExam(m, a.dataset.exam, !!runningExam);
-    if (a.dataset.history) return examHistory(m, p, a.dataset.history);
-    if (a.hasAttribute('data-resume')) return go('exam', { id, resume: true });
-    if (a.hasAttribute('data-menu')) return moduleMenu(m, p);
+  moduleClicks(el, c);
+};
+
+/* ---------- Изпити: the module's practice exams ---------- */
+SCREENS.mexams = async (el, { id }) => {
+  const c = await moduleCtx(el, id); if (!c) return;
+  const { m, p, st } = c;
+  el.innerHTML = `${modBar(m, t('tab.exams'))}<div class="pad" lang="${UI_LANG}">
+    <p class="muted">${esc(t('mod.examsIntro'))}</p>
+    ${resumeHTML(c)}${m.exams.map(x => examCardHTML(m, p, st, x)).join('')}</div>`;
+  hydrateMedia(el, m.id);
+  moduleClicks(el, c);
+};
+
+/* ---------- Още: share, goal and exam date, about, reset, remove ---------- */
+SCREENS.mmore = async (el, { id }) => {
+  const c = await moduleCtx(el, id); if (!c) return;
+  const { m, p } = c, goal = APP.goals.modules[m.id] || {};
+  const row = (act, ic, label, sub = '', cls = '') => `<button class="ios-row ${cls}" data-act="${act}"><span class="ios-ic">${icon(ic)}</span><span class="ios-row-text"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('next', 'chev')}</button>`;
+  el.innerHTML = `${modBar(m, t('tab.more'))}<div class="pad" lang="${UI_LANG}">
+    <div class="modpreview"><div class="mc-icon">${modIcon(m)}</div><div><b lang="${esc(m.lang)}">${esc(m.title)}</b>${m.subtitle ? `<small lang="${esc(m.lang)}">${esc(m.subtitle)}</small>` : ''}<small>${esc(t('mod.version', { v: m.version }))}${m.author ? ' · ' + esc(t('mod.by', { a: m.author })) : ''}</small></div></div>
+    <h3 class="ios-group-title">${esc(t('more.study'))}</h3>
+    <div class="ios-group">${svc().google.on ? row('gcal', 'calendar', t('gg.calOne'), t('gg.calOneHint')) : ''}${row('goal', 'calendar', t('goal.module'), goal.date ? t('goal.line', { d: fmtWhen(new Date(goal.date + 'T12:00').getTime(), { day: 'numeric', month: 'long', year: 'numeric' }), r: goal.target != null ? goal.target : '—' }) : t('goal.none'))}</div>
+    <h3 class="ios-group-title">${esc(t('more.module'))}</h3>
+    <div class="ios-group">${row('share', 'share', t('mod.share'))}${row('about', 'info', t('mod.about'))}</div>
+    <h3 class="ios-group-title">${esc(t('more.danger'))}</h3>
+    <div class="ios-group">${row('reset', 'reset', t('mod.reset'), '', 'danger-text')}${row('remove', 'trash', t('mod.remove'), '', 'danger-text')}</div></div>`;
+  hydrateMedia(el, m.id);
+  el.addEventListener('click', async e => {
+    const a = e.target.closest('[data-act]'); if (a) return moduleAction(m, p, a.dataset.act);
+    if (e.target.closest('[data-menu]')) moduleMenu(m, p);
   });
 };
 
@@ -72,13 +129,39 @@ function examHistory(m, p, examId) {
 async function moduleMenu(m, p) {
   const v = await sheet({ title: m.title, body: '', actions: [
     { id: 'share', label: t('mod.share'), icon: 'share', kind: 'ghost row' },
+    { id: 'goal', label: t('goal.module'), icon: 'calendar', kind: 'ghost row' },
     { id: 'about', label: t('mod.about'), icon: 'info', kind: 'ghost row' },
     { id: 'reset', label: t('mod.reset'), icon: 'reset', kind: 'ghost row' },
     { id: 'remove', label: t('mod.remove'), icon: 'trash', kind: 'ghost row danger-text' }] });
-  if (v === 'share') shareFlow(m, p);
-  if (v === 'about') aboutModule(m);
-  if (v === 'reset' && await confirmBox(t('mod.resetTitle'), t('mod.resetText'), t('mod.resetOk'), true)) { await resetModule(m.id); toast(t('mod.resetDone')); refresh(); }
+  if (v) moduleAction(m, p, v);
+}
+async function moduleAction(m, p, v) {
+  if (v === 'share') return shareFlow(m, p);
+  if (v === 'about') return aboutModule(m);
+  if (v === 'goal') return goalSheet(m).then(ok => ok && refresh());
+  if (v === 'gcal') { const w = waitSheet(t('gg.loading')); try { await calendarSync(m); w.close(); toast(tn('gg.calDone', 1), 'good'); } catch (e) { w.close(); toast(e.message || String(e)); } return; }
+  if (v === 'reset') {
+    /* D6: reset asks about the stats too; the default keeps them (with a marker on the charts where you restarted) */
+    let wipe = false;
+    const r = await sheet({ title: t('mod.resetTitle'), body: `<p>${esc(t('mod.resetText'))}</p><label class="choice"><input type="checkbox" data-wipestats><span><b>${esc(t('mod.resetStats'))}</b><small>${esc(t('mod.resetStatsHint'))}</small></span></label>`,
+      actions: [{ id: 'no', label: t('btn.cancel') }, { id: 'yes', label: t('mod.resetOk'), kind: 'danger' }],
+      onMount: s => s.addEventListener('change', e => { if (e.target.matches('[data-wipestats]')) wipe = e.target.checked; }) });
+    if (r !== 'yes') return;
+    await resetModule(m.id, wipe); toast(t('mod.resetDone')); return refresh();
+  }
   if (v === 'remove' && await confirmBox(t('mod.removeTitle'), t('mod.removeText', { title: m.title }), t('mod.removeOk'), true)) { await removeModule(m.id); toast(t('mod.removed')); home(); }
+}
+/* the exam date and the result you aim for, per module (D4): they drive the countdowns and, later, the forecast */
+async function goalSheet(m) {
+  const g = APP.goals.modules[m.id] || {};
+  const v = await sheet({ title: t('goal.module'), body: `<p class="muted">${esc(t('goal.moduleHint'))}</p>
+    <label class="fld"><span>${esc(t('goal.date'))}</span><input class="field" type="date" data-gdate value="${esc(g.date || '')}"></label>
+    <label class="fld"><span>${esc(t('goal.target'))}</span><input class="field" type="number" step="any" inputmode="decimal" data-gtarget value="${g.target != null ? esc(g.target) : ''}" placeholder="${esc(t('goal.targetPh'))}"></label>`,
+    actions: [{ id: 'clear', label: t('goal.clear') }, { id: 'save', label: t('btn.save'), kind: 'primary' }],
+    onMount: s => { s.querySelector('[data-gdate]').addEventListener('change', e => { g.date = e.target.value; }); s.querySelector('[data-gtarget]').addEventListener('input', e => { g.target = e.target.value === '' ? null : +String(e.target.value).replace(',', '.'); }); } });
+  if (v === 'clear') { delete APP.goals.modules[m.id]; saveApp(); return true; }
+  if (v === 'save') { APP.goals.modules[m.id] = { date: g.date || '', target: isFinite(g.target) ? g.target : null }; saveApp(); return true; }
+  return false;
 }
 
 async function shareFlow(m, p) {
