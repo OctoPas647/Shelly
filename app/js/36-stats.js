@@ -7,7 +7,9 @@ function xpDays(n) { const out = [], today = todayKey(); for (let i = n - 1; i >
 const weekdayShort = key => fmtWhen(new Date(key + 'T12:00').getTime(), { weekday: 'short' }).replace('.', '');
 
 /* a module's headline: its best exam result on its own scale, or how much of the path is done */
-function moduleHeadline(m, p) {
+function moduleHeadline(m, p, s) {
+  const fc = s && forecastResult(m, s, p);
+  if (fc) return { big: fc.res.text, small: t('st.forecastOf') };
   const st = moduleStats(m, p);
   const bests = Object.values(st.best);
   if (bests.length) {
@@ -24,9 +26,10 @@ SCREENS.stats = async el => {
   const last7 = xpDays(7), active7 = last7.filter(d => d[1] > 0).length, activeAll = Object.values(APP.days).filter(v => v > 0).length;
   const lessonsAll = sum(mods.map(({ rec, prog }) => moduleStats(prepareModule(rec.json), prog).done)), lessonsMax = sum(mods.map(({ rec }) => prepareModule(rec.json).lessonList.length));
   const acc = APP.counts.tasks ? APP.counts.right / APP.counts.tasks : null;
-  const days14 = xpDays(14);
-  const cards = mods.map(({ rec, prog }) => {
-    const m = prepareModule(rec.json), hl = moduleHeadline(m, prog), c = accentFor(m);
+  const days14 = xpDays(14), allStats = await Promise.all(mods.map(x => statsGet(x.rec.id)));
+  const mins = Math.round(sum(allStats.map(studySecs)) / 60);
+  const cards = mods.map(({ rec, prog }, i) => {
+    const m = prepareModule(rec.json), hl = moduleHeadline(m, prog, allStats[i]), c = accentFor(m);
     return `<button class="card st-mod" data-dash="${esc(m.id)}" style="--accent:${c};--accent-ink:${inkOn(c)}" lang="${esc(m.lang)}">
       <div class="mc-icon small" data-mod="${esc(m.id)}">${modIcon(m)}</div>
       <span class="st-mod-main"><b>${esc(m.title)}</b><small lang="${UI_LANG}">${esc(hl.small)}</small></span>
@@ -39,6 +42,8 @@ SCREENS.stats = async el => {
         ${chStat(t('st.xp'), APP.xp, { sub: t('st.todayXp', { n: today }) })}
         ${chStat(t('st.activeDays'), activeAll, { sub: t('st.last7', { n: active7 }) })}
         ${chStat(t('st.accuracy'), acc == null ? '–' : Math.round(acc * 100), { unit: acc == null ? '' : '%', sub: tn('st.answers', APP.counts.tasks) })}
+        ${chStat(t('ds.time'), mins >= 120 ? Math.round(mins / 6) / 10 : mins, { unit: mins >= 120 ? ' h' : ' min', sub: t('st.studyTime') })}
+        ${chStat(t('gem.gems'), APP.gems || 0, { sub: tn('gem.freezes', APP.freezes) })}
       </div>
       <div class="card"><h3>${icon('target')}${esc(t('st.rings'))}</h3>
         ${chRings([

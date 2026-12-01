@@ -27,7 +27,8 @@ const resumeHTML = (c) => c.runningExam ? `<button class="resume" data-resume la
 function moduleClicks(el, c) {
   const { m, p } = c, id = m.id;
   el.addEventListener('click', e => {
-    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume],[data-gotab]'); if (!a) return;
+    const a = e.target.closest('[data-lesson],[data-exam],[data-history],[data-menu],[data-resume],[data-gotab],[data-drill]'); if (!a) return;
+    if (a.dataset.drill) return go('drill', { id, kind: a.dataset.drill });
     if (a.dataset.lesson) return go('lesson', { id, lesson: a.dataset.lesson });
     if (a.dataset.exam) return startExam(m, a.dataset.exam, !!c.runningExam);
     if (a.dataset.history) return examHistory(m, p, a.dataset.history);
@@ -55,6 +56,14 @@ SCREENS.module = async (el, { id }) => {
       }).join('')}</ol></section>`;
   }).join('');
   const goal = APP.goals.modules[m.id], days = goal && goal.date ? daysBetween(todayKey(), goal.date) : null;
+  /* the study engine (D8): what to do today, from the stats */
+  let study = '';
+  if (m.skillList.length) {
+    const sts = await statsGet(m.id), plan = todayPlan(m, sts, goalOf(m).date);
+    study = `<div class="card plan study-card" lang="${UI_LANG}"><h3>${icon('bolt')}${esc(t('ds.today'))}</h3>
+      <p class="muted small">${esc(plan.focus.length ? t('ds.focus', { s: plan.focus.map(k => k.name).join(', ') }) : t('ds.allStrong'))} · ${esc(t('ds.minutes', { a: plan.doneMin, b: plan.minutes }))}</p>
+      <div class="plan-steps">${(plan.steps.length ? plan.steps : ['train']).map((k, i) => `<button class="btn ${i ? 'ghost' : 'accent'} small" data-drill="${k}">${icon(k === 'diag' ? 'target' : k === 'review' ? 'reset' : 'bolt')}${esc(k === 'review' ? t('dr.reviewN', { n: plan.due }) : t('dr.' + k))}</button>`).join('')}</div></div>`;
+  }
   el.innerHTML = `
     <div class="hero">
       ${topbar('', { right: `<button class="iconbtn" data-menu aria-label="${esc(t('mod.menu'))}">${icon('more')}</button>`, cls: 'on-accent no-large' })}
@@ -63,7 +72,7 @@ SCREENS.module = async (el, { id }) => {
       <div class="hero-stats" lang="${UI_LANG}">${st.total ? `<span>${icon('book')}${esc(tn('n.lessonsDone', st.total, { done: st.done }))}</span>` : ''}${m.exams.length ? `<span>${icon('layers')}${esc(tn('n.examsDone', p.exams.length))}</span>` : ''}<span>${icon('bolt')}${p.xp || 0} XP</span>${days != null && days >= 0 ? `<span>${icon('calendar')}${esc(days === 0 ? t('goal.examToday') : tn('goal.daysLeft', days))}</span>` : ''}</div>
     </div>
     <div class="pad">
-      ${resumeHTML(c)}
+      ${resumeHTML(c)}${study}
       ${m.units.length ? unitHTML : `<div class="card empty-tab"><p class="muted" lang="${UI_LANG}">${esc(t('mod.onlyExams'))}</p>${m.exams.map(x => examCardHTML(m, p, st, x)).join('')}</div>`}
     </div>`;
   el.querySelector('.hero .topbar').classList.add('no-large');

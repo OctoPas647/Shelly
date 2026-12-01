@@ -1,0 +1,35 @@
+{
+  "format": 1, "id": "test.study.demo", "version": "1.0.0", "lang": "bg",
+  "title": "Тестов модул: учене по умения", "subtitle": "Само за тестовете (tests/fixtures), не е истински модул", "color": "#AF52DE", "icon": "🧪",
+  "scales": { "matura": { "title": "Оценка", "map": [[0, 2], [30, 2], [30, 3], [100, 6]], "outOf": 100, "round": 2, "pass": 3, "bands": [[2, "Слаб"], [3, "Среден"], [3.5, "Добър"], [4.5, "Много добър"], [5.5, "Отличен"]] } },
+  "skills": [
+    { "id": "pct", "name": "Проценти", "weight": 8, "unit": "u1" },
+    { "id": "pow", "name": "Степени", "weight": 10 },
+    { "id": "lin", "name": "Линейни неравенства", "weight": 8, "unit": "u2" }
+  ],
+  "mistakes": {
+    "pct.add": "Процентите не се събират като числа",
+    "pow.mult": "При умножение показателите се събират, не се умножават",
+    "lin.flip": "При деление на отрицателно число знакът на неравенството се обръща"
+  },
+  "goal": { "scale": "matura", "max": 100, "dates": ["2027-05-19"], "target": 5.5 },
+  "units": [
+    { "id": "u1", "title": "Проценти и степени", "lessons": [
+      { "id": "l1", "title": "Проценти", "content": ["Процент е стотна част."], "practice": { "tasks": [
+        { "id": "p1", "type": "choice", "difficulty": 2, "seconds": 45, "prompt": "Цена 100 лв. се вдига с 10%, после с 10%. Новата цена е:", "options": ["120 лв.", "121 лв.", "110 лв."], "answer": 1, "mistakes": ["pct.add", null, null] },
+        { "id": "p2", "type": "number", "difficulty": 3, "seconds": 60, "vars": { "a": { "min": 100, "max": 900, "step": 100 }, "k": { "pick": [10, 20, 25] } }, "prompt": "Колко е {{k}}% от {{a}}?", "answer": "=a*k/100", "wrong": [{ "answer": "=a+k", "mistake": "pct.add" }] }
+      ] } },
+      { "id": "l2", "title": "Степени", "content": ["$a^m \\cdot a^n = a^{m+n}$"], "practice": { "tasks": [
+        { "id": "w1", "type": "number", "skill": "pow", "difficulty": 3, "seconds": 40, "vars": { "m": { "min": 2, "max": 6 }, "n": { "min": 2, "max": 6 } }, "prompt": "$2^{ {{m}} } \\cdot 2^{ {{n}} } = 2^x$. Колко е $x$?", "answer": "=m+n", "wrong": [{ "answer": "=m*n", "mistake": "pow.mult" }] },
+        { "id": "w2", "type": "choice", "skill": "pow", "difficulty": 4, "seconds": 50, "prompt": "$(3^2)^3 =$", "options": ["$3^5$", "$3^6$", "$3^8$"], "answer": 1, "mistakes": ["pow.mult", null, null] }
+      ] } }
+    ] },
+    { "id": "u2", "title": "Неравенства", "lessons": [
+      { "id": "l3", "title": "Линейни неравенства", "practice": { "tasks": [
+        { "id": "n1", "type": "choice", "difficulty": 3, "seconds": 60, "prompt": "$-2x > 6$ означава:", "options": ["$x > -3$", "$x < -3$", "$x > 3$"], "answer": 1, "mistakes": ["lin.flip", null, null] },
+        { "id": "n2", "type": "text", "difficulty": 2, "prompt": "Обръща ли се знакът при умножение по $-1$? (да/не)", "answer": "да", "wrong": [{ "answer": "не", "mistake": "lin.flip" }] }
+      ] } }
+    ] }
+  ],
+  "exams": [ { "id": "e1", "title": "Мини изпит", "minutes": 10, "scale": "matura", "parts": [ { "title": "Част 1", "tasks": [ { "ref": "p1" }, { "ref": "w2" }, { "ref": "n1" } ] } ] } ]
+}

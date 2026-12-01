@@ -134,3 +134,32 @@
 .exambar { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 0 -0.5px 0 var(--glass-line); padding-top: calc(6px + env(safe-area-inset-top)); }
 .exambottom { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); border-radius: 30px; border: 0; background: var(--glass-strong); box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--glass-shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); padding: 10px; }
 .playbar { position: sticky; top: 0; z-index: 5; }
+
+/* ---------- Табло (36b-dash.js) and the study engine ---------- */
+.rangebar { display: flex; gap: 6px; margin: 4px 0 14px; }
+.st-chip { flex: none; padding: 7px 14px; border-radius: 99px; background: var(--surface); color: var(--ink); font-weight: 600; font-size: .86rem; transition: background .2s, color .2s; }
+.st-chip.on { background: var(--ink); color: var(--bg); }
+.dash-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 65%); }
+.fc-big { font: 800 2.3rem/1.1 var(--font-d); letter-spacing: -0.03em; margin: 4px 0 2px; color: var(--accent); }
+:root[data-theme="dark"] .fc-big { color: color-mix(in srgb, var(--accent) 60%, white); }
+.dash-hero .pflags { margin-bottom: 8px; } .pflags span.ok { color: var(--good); }
+.plan-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; } .plan-top > span { display: grid; } .plan-top small { color: var(--ink-2); }
+.plan-steps { display: flex; flex-wrap: wrap; gap: 8px; } .plan-steps .btn { flex: 1; min-width: 130px; }
+.study-card { margin-top: 4px; }
+.kpis.two { grid-template-columns: repeat(2, 1fr); }
+.sklist { display: grid; margin-bottom: 8px; }
+.skrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.sk-main { flex: 1; min-width: 0; display: grid; gap: 3px; } .sk-main small { font-size: .78rem; } .sk-main .bar { height: 5px; margin-top: 3px; }
+.lost { flex: none; font-size: .95rem; min-width: 48px; text-align: right; }
+.mis-ic { color: var(--meh) !important; background: var(--meh-bg) !important; }
+.league { display: flex; align-items: center; gap: 14px; } .league > div { flex: 1; display: grid; gap: 4px; } .league b { font-weight: 700; } .league .bar i { background: var(--gold); }
+.lg-badge { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: #fff; flex: none; background: linear-gradient(135deg, var(--lg1), var(--lg2)); box-shadow: 0 8px 18px -8px var(--lg2); }
+.lg-badge .ic { width: 28px; height: 28px; }
+.lg-bronze { --lg1: #D7A07A; --lg2: #A0603A; } .lg-silver { --lg1: #D9DEE5; --lg2: #8E99A8; } .lg-gold { --lg1: #FFD966; --lg2: #E0A100; }
+.lg-sapphire { --lg1: #6FA8FF; --lg2: #1F5FD6; } .lg-ruby { --lg1: #FF7B8E; --lg2: #C81E3F; } .lg-emerald { --lg1: #5EE0A0; --lg2: #129B5A; }
+.lg-amethyst { --lg1: #C79BFF; --lg2: #7B3FD8; } .lg-pearl { --lg1: #F4EEE6; --lg2: #BDB2A4; } .lg-obsidian { --lg1: #6B6B7A; --lg2: #232330; } .lg-diamond { --lg1: #9FF3FF; --lg2: #2DB6D9; }
+.hist-score { font-weight: 700; color: var(--ink-2); }
+.checkbar .verdict .mis { display: flex; align-items: flex-start; gap: 4px; color: var(--ink); font-weight: 500; opacity: 1; margin-top: 2px; }
+.checkbar .verdict .mis .ic { width: 16px; height: 16px; color: var(--meh); flex: none; margin-top: 2px; }
+.drill-kind { margin: 4px 0 10px; color: var(--accent); }
+.linkbtn { background: none; padding: 4px 6px; }

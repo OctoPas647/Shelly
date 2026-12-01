@@ -2,8 +2,9 @@
    modules:  one record per installed module { id, json, installedAt, usedAt, bytes }
    media:    the module's pictures/audio/video as Blobs, key "<module id>\n<path>"
    progress: one record per module (the same shape as progress.json in a shared module)
-   kv:       app-wide things: settings, streak, XP, an exam in progress */
-const DB_NAME = 'shell', DB_VERSION = 1;
+   kv:       app-wide things: settings, streak, XP, an exam in progress
+   stats:    one record per module id: every answer, skills, rating, review (16-stats.js; never leaves the phone, D6) */
+const DB_NAME = 'shell', DB_VERSION = 2;   /* 2: the "stats" store (16-stats.js, D6) */
 let dbp = null;
 function db() {
   if (dbp) return dbp;
@@ -15,6 +16,7 @@ function db() {
       if (!d.objectStoreNames.contains('media')) d.createObjectStore('media');
       if (!d.objectStoreNames.contains('progress')) d.createObjectStore('progress', { keyPath: 'module' });
       if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if (!d.objectStoreNames.contains('stats')) d.createObjectStore('stats', { keyPath: 'module' });
     };
     rq.onsuccess = () => res(rq.result);
     rq.onerror = () => rej(rq.error);

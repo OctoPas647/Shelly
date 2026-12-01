@@ -7,7 +7,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
   const m = await loadModule(id), l = m && m.lessonList.find(x => x.id === lesson);
   if (!l || !l.practice) return back();
   /* 'Shuffle questions' in Settings: random task order on every attempt, whatever order the module uses */
-  const tasks = APP.settings.shuffle ? shuffled(l.practice.tasks) : l.practice.tasks, prog = await loadProgress(id), seed = uid(), started = Date.now();
+  const tasks = (APP.settings.shuffle ? shuffled(l.practice.tasks) : l.practice.tasks).map(t => asked(t, m)), prog = await loadProgress(id), seed = uid(), started = Date.now();
   const P = { i: 0, phase: 'answer', res: [], resp: [], xp: 0, done: false, touched: false };
   moduleLook(el, m); el.setAttribute('lang', m.lang);
   el.innerHTML = `<header class="playbar"><button class="iconbtn" data-back aria-label="${esc(t('nav.close'))}">${icon('close')}</button>${bar(0, 'pbar')}<span class="pcount" lang="${UI_LANG}"></span></header>
@@ -20,7 +20,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
 
   function showTask() {
     stopMedia();
-    const task = tasks[P.i]; P.phase = 'answer'; rub = null;
+    const task = tasks[P.i]; P.phase = 'answer'; rub = null; P.shown = Date.now();
     view = taskView(task, m, { mode: 'practice', seed, onChange: upd });
     main.innerHTML = ''; main.appendChild(view.el); main.scrollTop = 0; window.scrollTo(0, 0);
     el.querySelector('.pcount').textContent = `${P.i + 1} / ${tasks.length}`;
@@ -48,12 +48,14 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
     const k = view.hintsUsed();
     if (k && res.points > 0) res = { ...res, points: roundTo(res.points * HINT_FACTORS[Math.min(3, k)], 2), hinted: k };
     P.res[P.i] = res; recordTask(prog, task, res);
-    P.xp += res.status === 'right' ? XP.right : res.status === 'partial' ? XP.partial : 0;
+    const gain = res.status === 'right' ? XP.right : res.status === 'partial' ? XP.partial : 0; P.xp += gain;
+    const mis = res.status !== 'right' ? mistakeOf(task, P.resp[P.i], m.lang) : null; res.mistake = mis;
+    statsAnswer(m, task, res, { mode: 'l', secs: (Date.now() - P.shown) / 1000, hints: k, mistake: mis, xp: gain });
     const fbHTML = view.show(res);
     sound(res.status === 'right' || res.status === 'partial' ? 'right' : 'wrong');
     foot.className = 'checkbar ' + (res.status === 'right' ? 'good' : res.status === 'partial' ? 'meh' : 'bad');
     const pts = t('pr.pts', { p: fmtPts(res.points, UI_LANG), m: fmtPts(res.max, UI_LANG) }) + (res.hinted ? ' · ' + tn('pr.hinted', res.hinted) : '');
-    verdict.innerHTML = `${statusIcon(res.status)}<span><b>${esc(res.status === 'right' ? t(PRAISE[Math.random() * PRAISE.length | 0]) : res.status === 'partial' ? t('pr.partial') : res.status === 'empty' ? t('pr.empty') : t('pr.wrong'))}</b><small>${esc(pts)}</small></span>`;
+    verdict.innerHTML = `${statusIcon(res.status)}<span><b>${esc(res.status === 'right' ? t(PRAISE[Math.random() * PRAISE.length | 0]) : res.status === 'partial' ? t('pr.partial') : res.status === 'empty' ? t('pr.empty') : t('pr.wrong'))}</b><small>${esc(pts)}</small>${mis ? `<small class="mis" lang="${esc(m.lang)}">${icon('bulb')} ${richInline(mistakeText(m, mis))}</small>` : ''}</span>`;
     P.phase = 'next'; btn.disabled = false; btn.textContent = P.i === tasks.length - 1 ? t('pr.finish') : t('pr.next');
     if (fbHTML || task.explain) setTimeout(() => view.el.querySelector('.fb:not([hidden])')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
   }
@@ -68,6 +70,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
     const pts = sum(P.res.map(r => r.points)), max = sum(tasks.map(x => x.points)), share = max ? pts / max : 0;
     const newly = finishLesson(prog, l, share); if (newly) P.xp += XP.lesson;
     addXP(prog, P.xp); await saveProgress(prog); P.done = true;
+    statsSession(m, 'l', tasks.length, P.res.filter(r => r.status === 'right').length, (Date.now() - started) / 1000);
     const passed = share >= l.practice.pass, scale = m.scales[l.practice.scale], sc = scale ? applyScale(scale, pts, max, m.lang) : null;
     if (passed) { sound('done'); confetti(); }
     const secs = (Date.now() - started) / 1000, right = P.res.filter(r => r.status === 'right').length;

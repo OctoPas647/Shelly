@@ -121,3 +121,47 @@ Object.assign(STR.en, {
   'preset.ios': 'iOS', 'preset.paper': 'Paper', 'preset.ocean': 'Ocean', 'preset.forest': 'Forest', 'preset.sunset': 'Sunset', 'preset.lavender': 'Lavender', 'preset.graphite': 'Graphite', 'preset.midnight': 'Midnight', 'preset.oled': 'OLED',
   'font.sofia': 'Sofia Sans (default)', 'font.clean': 'Commissioner · clean', 'font.modern': 'Manrope · modern', 'font.rounded': 'Ubuntu · rounded', 'font.serif': 'Lora · serif'
 });
+
+/* ---------- 0.5: stats, Табло, the study engine, leagues ---------- */
+Object.assign(STR.bg, {
+  'ds.over': 'Преглед', 'ds.skills': 'Умения', 'ds.exams': 'Изпити', 'ds.hist': 'История', 'ds.d7': '7 дни', 'ds.d30': '30 дни', 'ds.all': 'Всичко',
+  'ds.forecast': 'Прогноза за изпита', 'ds.range': 'вероятно между {lo} и {hi}', 'ds.target': 'цел {r}', 'ds.setGoal': 'Задай дата и цел', 'ds.likely': 'вероятен диапазон',
+  'ds.noForecast': 'Още няма данни за прогноза. Кратката диагностика проверява всяко умение по веднъж.',
+  'ds.today': 'Днес', 'ds.minutes': '{a} от {b} мин днес', 'ds.focus': 'Фокус: {s}', 'ds.allStrong': 'Всички умения са силни — само преговор',
+  'ds.time': 'Време', 'ds.perAnswer': '≈ {s} с на отговор', 'ds.ringAnswers': 'Отговори днес', 'ds.ringMinutes': 'Минути днес', 'ds.accOverTime': 'Точност по дни',
+  'ds.noSkills': 'Този модул няма уроци със задачи, затова няма умения за следене.', 'ds.lost': 'Къде губиш точки',
+  'ds.lostHint': 'Вероятно губиш ≈ {a} от {b} т. на изпита. Докосни умение, за да го тренираш.',
+  'ds.lostHintUnits': 'Модулът няма списък с умения, затова всеки раздел е умение. Вероятно губиш ≈ {a} от {b} т. Докосни, за да тренираш.',
+  'ds.mistakes': 'Типични грешки', 'ds.times': { one: '{n} път', other: '{n} пъти' }, 'ds.noMistakes': 'Още няма грешки с обяснение. Модулите могат да казват защо един отговор е грешен.',
+  'ds.pace': 'Темпо', 'ds.paceTarget': 'целево време', 'ds.paceTip': 'ти {a} · цел {b}', 'ds.tries': 'Опити', 'ds.allTries': 'Всички опити',
+  'ds.sessions': 'Сесии', 'ds.noSessions': 'Още няма сесии в този период.', 'ds.resetMark': 'Прогресът е нулиран', 'ds.mLesson': 'Урок', 'ds.mExam': 'Пробен изпит',
+  'sk.strong': 'Силно', 'sk.mid': 'Почти', 'sk.weak': 'Слабо', 'sk.new': 'Малко данни',
+  'dr.diag': 'Диагностика', 'dr.train': 'Тренирай слабото', 'dr.review': 'Преговор', 'dr.reviewN': 'Преговор ({n})', 'dr.skill': 'Тренировка', 'dr.mistake': 'Срещу тази грешка',
+  'dr.nothing': 'Няма задачи за това точно сега.', 'dr.twin': 'Следва същата задача с нови числа.', 'dr.second': 'Ще има още една задача за това умение.',
+  'dr.done': 'Готово!', 'dr.moved': 'Как се промениха уменията', 'dr.before': 'преди', 'dr.again': 'Още една', 'dr.toDash': 'Към таблото',
+  'lg.title': 'Рейтинг', 'lg.rating': 'рейтинг {r}', 'lg.toNext': 'още {n} до „{l}“', 'lg.top': 'Най-високата лига', 'lg.ratingOverTime': 'Рейтинг във времето',
+  'lg.bronze': 'Бронзова лига', 'lg.silver': 'Сребърна лига', 'lg.gold': 'Златна лига', 'lg.sapphire': 'Сапфирена лига', 'lg.ruby': 'Рубинена лига',
+  'lg.emerald': 'Изумрудена лига', 'lg.amethyst': 'Аметистова лига', 'lg.pearl': 'Перлена лига', 'lg.obsidian': 'Обсидианова лига', 'lg.diamond': 'Диамантена лига',
+  'st.forecastOf': 'прогноза за изпита', 'st.studyTime': 'учене общо'
+});
+Object.assign(STR.en, {
+  'ds.over': 'Overview', 'ds.skills': 'Skills', 'ds.exams': 'Exams', 'ds.hist': 'History', 'ds.d7': '7 days', 'ds.d30': '30 days', 'ds.all': 'All',
+  'ds.forecast': 'Exam forecast', 'ds.range': 'likely between {lo} and {hi}', 'ds.target': 'goal {r}', 'ds.setGoal': 'Set a date and goal', 'ds.likely': 'likely range',
+  'ds.noForecast': 'No data for a forecast yet. The short diagnostic checks every skill once.',
+  'ds.today': 'Today', 'ds.minutes': '{a} of {b} min today', 'ds.focus': 'Focus: {s}', 'ds.allStrong': 'Every skill is strong — review only',
+  'ds.time': 'Time', 'ds.perAnswer': '≈ {s} s per answer', 'ds.ringAnswers': 'Answers today', 'ds.ringMinutes': 'Minutes today', 'ds.accOverTime': 'Accuracy by day',
+  'ds.noSkills': 'This module has no lessons with tasks, so there are no skills to follow.', 'ds.lost': 'Where you lose points',
+  'ds.lostHint': 'You probably lose ≈ {a} of {b} points on the exam. Tap a skill to train it.',
+  'ds.lostHintUnits': 'The module has no skills list, so every unit is a skill. You probably lose ≈ {a} of {b} points. Tap one to train it.',
+  'ds.mistakes': 'Typical mistakes', 'ds.times': { one: '{n} time', other: '{n} times' }, 'ds.noMistakes': 'No explained mistakes yet. Modules can say why an answer is wrong.',
+  'ds.pace': 'Pace', 'ds.paceTarget': 'target time', 'ds.paceTip': 'you {a} · target {b}', 'ds.tries': 'Attempts', 'ds.allTries': 'All attempts',
+  'ds.sessions': 'Sessions', 'ds.noSessions': 'No sessions in this period yet.', 'ds.resetMark': 'Progress was reset', 'ds.mLesson': 'Lesson', 'ds.mExam': 'Practice exam',
+  'sk.strong': 'Strong', 'sk.mid': 'Almost', 'sk.weak': 'Weak', 'sk.new': 'Little data',
+  'dr.diag': 'Diagnostic', 'dr.train': 'Train the weakest', 'dr.review': 'Review', 'dr.reviewN': 'Review ({n})', 'dr.skill': 'Training', 'dr.mistake': 'Against this mistake',
+  'dr.nothing': 'Nothing to practise for this right now.', 'dr.twin': 'The same task with new numbers comes next.', 'dr.second': 'One more task for this skill will follow.',
+  'dr.done': 'Done!', 'dr.moved': 'How your skills changed', 'dr.before': 'before', 'dr.again': 'One more', 'dr.toDash': 'To the dashboard',
+  'lg.title': 'Rating', 'lg.rating': 'rating {r}', 'lg.toNext': '{n} more to "{l}"', 'lg.top': 'The top league', 'lg.ratingOverTime': 'Rating over time',
+  'lg.bronze': 'Bronze league', 'lg.silver': 'Silver league', 'lg.gold': 'Gold league', 'lg.sapphire': 'Sapphire league', 'lg.ruby': 'Ruby league',
+  'lg.emerald': 'Emerald league', 'lg.amethyst': 'Amethyst league', 'lg.pearl': 'Pearl league', 'lg.obsidian': 'Obsidian league', 'lg.diamond': 'Diamond league',
+  'st.forecastOf': 'exam forecast', 'st.studyTime': 'studied in total'
+});

@@ -102,3 +102,13 @@ inside that module unless **„Цветове на модулите“** is swit
 - Three parts, delivered as **one PR at the end**: ① 0.4.0 look, motion, tab bars, Профил, gems/leagues, customiser
   ② 0.5.0 module fields, stats store, Табло, Статистики, study engine ③ 0.6.0 AI providers, home server, Google services.
 - Every new text exists in Bulgarian and English.
+
+### D14 — How the study data works in practice (2026-12-01, while building 0.5)
+- **No skills list → every unit is a skill.** So the three existing modules already get a skill map, points lost and a
+  forecast, without being edited (D13).
+- **Points lost** are in the real exam's points: skill share × (1 − mastery) × `goal.max`.
+- **Twins** are used in lesson tests and study sessions, not in practice exams (an exam must stay exactly as written
+  so its review shows the same tasks).
+- Study sessions are a new screen (`drill`): Диагностика · Тренирай слабото · Преговор, plus a drill on one skill or
+  one mistake from the Табло. Учене shows today's plan at the top.
+- Format details: `docs/MODULE-FORMAT.md`, section "Study data".

@@ -205,9 +205,56 @@ Used in prompts, options, explanations, passages and lesson text.
 
 Math uses LaTeX (KaTeX). Text inside math can be Cyrillic: `$\text{лице} = a \cdot b$`.
 
+## Study data: skills, mistakes, the real exam, twins (Shelly 0.5+)
+
+All optional. `format` stays `1`, older Shelly versions ignore these fields, and every Табло card hides when its data is missing. They let Shelly measure **each skill separately**, say **why** an answer is wrong, **forecast** the exam result and train **only where you lose points** (see `docs/DECISIONS.md` D7, D8).
+
+```json
+{
+  "skills": [
+    { "id": "pct", "name": "Проценти", "weight": 8, "unit": "u1" },
+    { "id": "quad", "name": "Квадратни уравнения", "weight": 12 }
+  ],
+  "mistakes": { "pct.add": "Последователни проценти не се събират" },
+  "goal": { "scale": "matura", "max": 100, "dates": ["2027-05-19"], "target": 5.5 }
+}
+```
+
+| Field | What it is |
+|---|---|
+| `skills` | The abilities the exam tests. `weight` = exam points that depend on the skill (any unit works: they are used as shares). `unit` (optional): lesson tasks in that unit without their own `skill` get this one. **Without `skills`, every unit is a skill**, weighted by its tasks' points. |
+| `mistakes` | Reasons for wrong answers, by code. Tasks name a code (or write the reason as text right there). |
+| `goal` | The real exam: `scale` (default: the first exam's), `max` points (default: that exam's), `dates` (countdowns), `target` (a default goal the learner can change). |
+
+New task fields:
+
+| Field | Tasks | What it is |
+|---|---|---|
+| `skill` | all | The skill id from `skills`. |
+| `difficulty` | all | 1–5 (default 3). Feeds the rating and leagues. |
+| `seconds` | all | A time target for one answer (the Pace card). |
+| `mistakes` | choice | One entry per option: a mistake code, a short text, or `null` (for the right option). |
+| `wrong` | text, number | `[{ "answer": "-3", "mistake": "lin.flip" }]`: typed answers that come from a known mistake. |
+| `vars`, `if` | all | A **twin template**: every time the task is asked it gets new numbers. |
+
+### Twin tasks
+
+```json
+{ "id": "p2", "type": "number", "skill": "pct",
+  "vars": { "a": { "min": 100, "max": 900, "step": 100 }, "k": { "pick": [10, 20, 25] }, "r": "a*k/100" },
+  "if": "r != k",
+  "prompt": "Колко е {{k}}% от {{a}}?", "answer": "=r",
+  "wrong": [{ "answer": "=a+k", "mistake": "pct.add" }] }
+```
+
+- A variable is `{ "min", "max", "step" }` (a number in that range), `{ "pick": [...] }` (one of the list) or a formula of earlier variables.
+- `{{a}}` or `{{a*b}}` anywhere in the task's text puts the value in (numbers are written in the module's language: `4,5` in Bulgarian). A number task's `answer` (and a `wrong` answer) can be `"=formula"`.
+- `"if"` re-rolls until it is true. Formulas know `+ − * / ^ %`, comparisons, `&& ||`, `sqrt abs round floor ceil min max pow sin cos tan (degrees) ln log exp gcd`, `pi`, `e` — and nothing else, so a module can never run code.
+- Twins are used in lesson tests and in study sessions; after a mistake the same task comes back at once with new numbers. Practice exams keep their tasks as written.
+
 ## progress.json
 
-Written by the app when a module is shared "with progress". Someone who opens such a module chooses to **keep that progress** or **start from zero**.
+Written by the app when a module is shared "with progress". It holds what is *done*; the detailed **stats** (every answer, time, skills, rating) never go into a module file — they stay on the phone (`docs/DECISIONS.md` D6). Someone who opens such a module chooses to **keep that progress** or **start from zero**.
 
 ```json
 { "format": 1, "module": "bg.matura.bel.demo", "moduleVersion": "0.1.0", "updated": "2026-10-14T10:00:00Z",
