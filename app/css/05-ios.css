@@ -131,7 +131,7 @@ h1, h2, h3, h4 { font-family: var(--font-d); letter-spacing: -0.022em; font-weig
 .switch:active i { width: 33px; } .switch.on:active i { transform: translateX(14px); }
 .switch.on { background: var(--good); } .switch.on i { transform: translateX(20px); }
 .rows { margin: 0 -4px; } .rows .row { padding: 9px 4px; font-weight: 500; position: relative; }
-.rows .row + .row::before { content: ''; position: absolute; top: 0; left: 40px; right: 0; height: .5px; background: var(--sep); }
+.rows .row + .row::before, .rows p + .row::before { content: ''; position: absolute; top: 0; left: 40px; right: 0; height: .5px; background: var(--sep); }
 .rows .row .ic { color: var(--accent); }
 .row-text { display: grid !important; gap: 0 !important; } .row-text b { font-weight: 500; } .row-text small { font-size: .78rem; font-weight: 400; }
 

@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const ctx = vm.createContext({ console, Blob, Response, TextEncoder, TextDecoder, DecompressionStream, CompressionStream, Intl, Set, Map, setTimeout: () => 0, clearTimeout: () => {} });
 const engine = ['00-util', '01-zip', '02-module-format', '03-scoring', '04-study', '10-i18n', '10b-i18n-more', '11-store', '12-rich', '13-library', '14-progress'].map(f => fs.readFileSync(path.join(ROOT, 'app/js', f + '.js'), 'utf8')).join('\n;\n');
 /* 12-rich needs KaTeX only for $math$; a stand-in is enough to test tables and code blocks */
-vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, moduleMediaPaths, rich, fmtSig, makeTwin, evalExpr, mistakeOf, bktStep, forecastShare, leagueOf, eloStep, boxNext, mergeApp, cleanFolders, createFolder, updateFolder, setModuleFolder, moveFolder, deleteFolder, folderOf, folderById, moduleStats, folderStats, getApp: () => APP };', ctx);
+vm.runInContext('globalThis.katex = { renderToString: (x, o) => "<katex" + (o.displayMode ? " display" : "") + ">" + x + "</katex>" };\n' + engine + '\n;globalThis.E = { checkModule, prepareModule, scoreTask, applyScale, parseNumber, textMatches, readZip, writeZip, STR, tn, setLang: l => { UI_LANG = l; }, moduleMediaPaths, rich, fmtSig, makeTwin, evalExpr, mistakeOf, bktStep, forecastShare, leagueOf, eloStep, boxNext, mergeApp, cleanFolders, createFolder, updateFolder, setModuleFolder, moveFolder, deleteFolder, folderOf, folderById, moduleStats, folderStats, getApp: () => APP };', ctx);
 const E = ctx.E;
 let fails = 0;
 const ok = (cond, name) => { if (!cond) { fails++; console.log('  FAIL  ' + name); } };
@@ -105,6 +105,13 @@ const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), `${name}:
   eq([stA.done, stA.tried, stA.total, stA.unitsDone, stA.unitsTotal, stA.tasksDone, stA.tasksTotal], [1, 1, 3, 0, 2, 1, 2], 'moduleStats computes lessons, tried, units, and tasks');
   const fst = E.folderStats([{ m: mA, prog: pA }, { m: sm, prog: { xp: 30, lessons: { l: { done: true, runs: 1, best: 1 } }, tasks: {}, exams: [] } }]);
   eq([fst.count, fst.lessonsDone, fst.lessonsTotal, fst.xp, fst.pct], [2, 2, 4, 80, 0.5], 'folderStats combines progress across modules');
+  /* multiple-answer count setting and pluralised hints (D18) */
+  eq([E.mergeApp({}).settings.multiCount, E.mergeApp({ settings: { multiCount: false } }).settings.multiCount], [true, false], 'multiCount defaults to true and respects false');
+  E.setLang('bg');
+  eq([E.tn('task.pickN', 1), E.tn('task.pickN', 3)], ['Изберете 1 верен отговор.', 'Изберете 3 верни отговора.'], 'task.pickN pluralisation in bg');
+  E.setLang('en');
+  eq([E.tn('task.pickN', 1), E.tn('task.pickN', 3)], ['Choose 1 correct answer.', 'Choose 3 correct answers.'], 'task.pickN pluralisation in en');
+  E.setLang('bg');
   console.log(fails ? `engine: ${fails} failed` : 'engine tests ok');
 
   /* ---------- 2. modules ---------- */

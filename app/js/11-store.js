@@ -45,7 +45,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 /* App-wide state, kept in memory and saved on change.
    settings: the look (D1, D12) and behaviour · profile + goals (D4) · gems, freezes, achievements (D4, D5) */
 const APP_DEFAULT = {
-  settings: { lang: 'auto', theme: 'auto', sound: true, motion: true, shuffle: false, haptics: true,
+  settings: { lang: 'auto', theme: 'auto', sound: true, motion: true, shuffle: false, multiCount: true, haptics: true,
     glass: true, smooth: 'auto', textSize: 1, radius: 1, depth: 0, font: 'sofia', palette: null, preset: null, moduleColors: true },
   xp: 0, days: {}, streak: { n: 0, last: null, best: 0 }, order: [],
   folders: [],                                /* user-created folders in Library (D17): [{ id, name, icon, color, modules: [] }] */

@@ -35,7 +35,9 @@ SCREENS.settings = async el => {
       <div class="row"><span>${icon('vibrate')}${esc(t('set.haptics'))}</span>${swHTML('haptics')}</div>
       <div class="row"><span>${icon('sound')}${esc(t('set.sound'))}</span>${swHTML('sound')}</div>
       <div class="row"><span>${icon('layers')}${esc(t('set.shuffle'))}</span>${swHTML('shuffle')}</div>
-      <p class="muted small">${esc(t('set.shuffleHint'))}</p></section>
+      <p class="muted small">${esc(t('set.shuffleHint'))}</p>
+      <div class="row"><span>${icon('check')}${esc(t('set.multiCount'))}</span>${swHTML('multiCount')}</div>
+      <p class="muted small">${esc(t('set.multiCountHint'))}</p></section>
     <section class="card"><h3>${icon('info')}${esc(t('set.about'))}</h3>
       <p><b>${esc(APP_NAME)}</b> ${esc(APP_VERSION)}</p><p class="muted small">${esc(t('set.aboutText'))}</p>
       ${used ? `<p class="muted small">${esc(t('set.storage', { n: used }))}</p>` : ''}

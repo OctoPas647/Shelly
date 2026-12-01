@@ -31,7 +31,8 @@ function taskView(task, m, opt = {}) {
   const mode = opt.mode || 'practice', lang = m.lang, seed = (opt.seed || 's') + ':' + task.id;
   const B = TASK_BUILDERS[task.type](task, m, opt.response, seed, () => opt.onChange && opt.onChange());
   const hints = arr(task.hint);
-  const typeHint = { multi: t('task.pickAll'), order: t('task.order'), match: t('task.match'), gaps: '', open: '' }[task.type];
+  const multiCount = task.type === 'multi' && APP.settings.multiCount !== false && Array.isArray(task.answer) ? new Set(task.answer).size : 0;
+  const typeHint = { multi: multiCount ? tn('task.pickN', multiCount) : t('task.pickAll'), order: t('task.order'), match: t('task.match'), gaps: '', open: '' }[task.type];
   const el = h(`<div class="task t-${task.type}" lang="${esc(lang)}">
     ${passageHTML(m, task, mode !== 'review')}
     ${task.media.length ? `<div class="task-media">${blocksHTML(task.media)}</div>` : ''}

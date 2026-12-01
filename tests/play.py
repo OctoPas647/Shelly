@@ -52,6 +52,8 @@ with sync_playwright() as p:
     page.click('.hintbtn'); page.click('.opt[data-i="1"]'); shot(page, 'p2-hint'); page.click('[data-main]'); shot(page, 'p2-wrong', True); page.click('[data-main]')
     page.fill('.field', 'Въпроса.'); page.click('[data-main]'); shot(page, 'p3-text'); page.click('[data-main]')
     page.click('.bank .chip[data-w="Директорът"]'); page.click('.bank .chip[data-w="директора"]'); shot(page, 'p4-bank'); page.click('[data-main]'); page.click('[data-main]')
+    assert page.inner_text('.t-multi .type-hint').strip() == 'Изберете 2 верни отговора.', 'multi task should show the right-answer count in bg'
+    shot(page, 'p5-multi')
     page.click('.opt[data-i="0"]'); page.click('.opt[data-i="2"]'); page.click('[data-main]'); page.click('[data-main]')
     page.wait_for_selector('.result'); shot(page, 'practice-result', True)
     page.click('[data-out]'); page.wait_for_selector('.screen-module')
@@ -137,8 +139,22 @@ with sync_playwright() as p:
 
     step('English + dark')
     page.click('#tabdock [data-tab="settings"]'); page.click('.seg[data-key="lang"] [data-v="en"]'); page.click('.seg[data-key="theme"] [data-v="dark"]'); shot(page, 'settings-dark', True)
+    page.click('[data-sw="multiCount"]')
+    page.click('#tabdock [data-tab="library"]'); page.wait_for_selector('.screen-library')
+    page.click('[data-folder]'); page.wait_for_selector('.folder-hero')
+    page.click('[data-open="bg.matura.bel.demo"]'); page.wait_for_selector('.hero')
+    page.click('[data-lesson="bel-commas"]'); page.wait_for_selector('.lesson-body'); page.click('[data-start]'); page.wait_for_selector('.task')
+    page.click('.opt[data-i="0"]'); page.click('[data-main]'); page.click('[data-main]')
+    assert page.inner_text('.t-multi .type-hint').strip() == 'Choose all correct answers.', 'multiCount off should hide the count in en'
+    page.click('[data-back]'); page.click('.sheet [data-act="yes"]'); page.wait_for_selector('.lesson-body'); page.click('[data-back]'); page.click('[data-back]'); page.wait_for_selector('.folder-hero'); page.click('[data-back]'); page.wait_for_selector('.screen-library')
+    page.click('#tabdock [data-tab="settings"]'); page.click('[data-sw="multiCount"]')
     page.click('#tabdock [data-tab="library"]'); page.wait_for_selector('.screen-library'); shot(page, 'library-dark-en')
     page.click('[data-folder]'); page.wait_for_selector('.folder-hero'); shot(page, 'folder-dark-en')
+    page.click('[data-open="bg.matura.bel.demo"]'); page.wait_for_selector('.hero')
+    page.click('[data-lesson="bel-commas"]'); page.wait_for_selector('.lesson-body'); page.click('[data-start]'); page.wait_for_selector('.task')
+    page.click('.opt[data-i="0"]'); page.click('[data-main]'); page.click('[data-main]')
+    assert page.inner_text('.t-multi .type-hint').strip() == 'Choose 2 correct answers.', 'multiCount on should show the count in en'
+    page.click('[data-back]'); page.click('.sheet [data-act="yes"]'); page.wait_for_selector('.lesson-body'); page.click('[data-back]'); page.click('[data-back]'); page.wait_for_selector('.folder-hero')
     page.click('[data-open="bg.matura.math.demo"]'); page.wait_for_selector('.hero'); shot(page, 'module-dark-en', True)
     page.click('[data-lesson="m-right"]'); page.wait_for_selector('.lesson-body'); page.click('[data-start]'); page.fill('.field', '7'); page.click('[data-main]'); shot(page, 'dark-wrong')
     page.click('[data-back]'); page.click('.sheet [data-act="yes"]'); page.wait_for_selector('.lesson-body'); page.click('[data-back]'); page.click('[data-back]'); page.wait_for_selector('.folder-hero')

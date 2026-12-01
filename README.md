@@ -8,7 +8,7 @@ The first modules are small demos of the Bulgarian state matriculation exams (Д
 
 | What | File |
 |---|---|
-| Android app | [the latest release](https://github.com/OctoPas647/Shelly/releases/latest) (0.7.0 installs over 0.3.0+) |
+| Android app | [the latest release](https://github.com/OctoPas647/Shelly/releases/latest) (0.7.1 installs over 0.3.0+) |
 | Demo module: ДЗИ по БЕЛ | [`downloads/modules/matura-bel.zip`](downloads/modules/matura-bel.zip) |
 | Demo module: ДЗИ по математика | [`downloads/modules/matura-math.zip`](downloads/modules/matura-math.zip) |
 | Module: Arduino Bench (electronics, English) | [`downloads/modules/arduino-bench.zip`](downloads/modules/arduino-bench.zip) |

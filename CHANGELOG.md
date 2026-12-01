@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+Multiple-answer question hint count (`docs/DECISIONS.md` D18).
+
+- **Right-answer count on multiple-answer questions**: `multi` tasks now tell you how many correct answers there are (e.g. *Изберете 3 верни отговора.* / *Choose 3 correct answers.*) across lesson tests, study drills, practice exams and review
+- **Setting in Настройки**: new **Брой верни отговори** (*Show number of right answers*) switch (on by default) so you can hide the count and go back to the generic hint whenever you want
+
 ## 0.7.0
 Library folders and detailed module progress (`docs/DECISIONS.md` D17).
 

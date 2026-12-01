@@ -139,3 +139,8 @@ icon, colour and holds any number of modules).
   lessons/exams/XP summary, and a tappable `%` badge opening a **Прогрес** breakdown (overall ring, lessons/units/tasks/exams
   counters, expandable unit-by-unit and lesson-by-lesson status, exam best scores). The same breakdown is reachable from
   the module hero ring, module menu, **Още**, and a **Прогрес по модула** card in **Табло**.
+
+### D18 — Show right-answer count on multiple-answer questions (2026-12-01)
+On `multi` tasks, the hint above the options now tells the learner how many answers are right (e.g. „Изберете 3 верни отговора.“ / “Choose 3 correct answers.”) instead of a generic “choose all” line, everywhere `taskView` is used (lesson tests, study drills, practice exams and review).
+- Controlled by `APP.settings.multiCount` (default `true`, toggled in **Настройки → Брой верни отговори** / **Show number of right answers**). Turning it off restores the generic „Изберете всички верни отговори.“ / “Choose all correct answers.” hint.
+- Stored in `APP.settings`, so it travels in Backup & restore and never changes the module format (`format` stays `1`).

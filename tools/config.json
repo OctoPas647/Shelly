@@ -1,7 +1,7 @@
 {
   "appName": "Shelly",
-  "version": "0.7.0",
-  "androidVersionCode": 7,
+  "version": "0.7.1",
+  "androidVersionCode": 8,
   "androidPackage": "app.shelly",
   "androidMinSdk": 24,
   "androidTargetSdk": 35,
