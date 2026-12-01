@@ -22,6 +22,8 @@ SCREENS.mdash = async (el, { id }) => {
   el.addEventListener('click', e => {
     const sg = e.target.closest('[data-seg]'); if (sg) { DASH.seg = sg.dataset.seg; return setTimeout(draw, 120); }
     const r = e.target.closest('[data-range]'); if (r) { DASH.range = +r.dataset.range; return draw(); }
+    const ai = e.target.closest('[data-aitasks]');
+    if (ai) { const w = waitSheet(t('ai.making')); aiMakeTasks(m, s, ai.dataset.aitasks).then(list => { w.close(); if (!list.length) return toast(t('ai.failed')); const k = uid(); AI_TASKS.set(k, list); go('drill', { id, kind: 'ai', ref: k }); }).catch(er => { w.close(); toast(t('ai.failed') + ' ' + (er.message || '')); }); return; }
     const d = e.target.closest('[data-drill]'); if (d) return go('drill', { id, kind: d.dataset.drill, ref: d.dataset.ref || null });
     const h = e.target.closest('[data-history]'); if (h) return examHistory(m, p, h.dataset.history);
     const g = e.target.closest('[data-goalset]'); if (g) return goalSheet(m).then(ok => ok && draw());
@@ -100,6 +102,7 @@ function dashSkills(m, p, st, s) {
   }).filter(Boolean);
   return `<div class="card"><h3>${icon('target')}${esc(t('ds.lost'))}</h3><p class="muted small">${esc(t(implicit ? 'ds.lostHintUnits' : 'ds.lostHint', { a: fmtNum(roundTo(sum_.lost, 1), UI_LANG, 1), b: fmtNum(sum_.total, UI_LANG) }))}</p></div>
     <div class="sklist">${skillRows}</div>
+    ${aiReady() ? `<div class="card"><h3>${icon('glass')}${esc(t('ai.newTasks'))}</h3><p class="muted small">${esc(t('ai.newTasksHint'))}</p><div class="plan-steps">${list.filter(x => x.status !== 'strong').slice(0, 3).map(x => `<button class="btn ghost small" data-aitasks="${esc(x.k.id)}">${icon('glass')}<span lang="${esc(m.lang)}">${esc(x.k.name)}</span></button>`).join('')}</div></div>` : ''}
     <h2 class="sec-title">${esc(t('ds.mistakes'))}</h2>
     ${mis.length ? `<div class="ios-group">${mis.slice(0, 8).map(x => `<button class="ios-row" data-drill="mistake" data-ref="${esc(x.code)}"><span class="ios-ic mis-ic">${icon('bulb')}</span><span class="ios-row-text"><b lang="${esc(m.lang)}">${richInline(x.text)}</b><small>${esc(tn('ds.times', x.n))}${x.skill && m.skillById[x.skill] ? ' · ' + esc(m.skillById[x.skill].name) : ''}</small></span>${icon('next', 'chev')}</button>`).join('')}</div>`
       : `<div class="card"><p class="muted small">${esc(t('ds.noMistakes'))}</p></div>`}

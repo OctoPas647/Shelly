@@ -10,7 +10,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
   const tasks = (APP.settings.shuffle ? shuffled(l.practice.tasks) : l.practice.tasks).map(t => asked(t, m)), prog = await loadProgress(id), seed = uid(), started = Date.now();
   const P = { i: 0, phase: 'answer', res: [], resp: [], xp: 0, done: false, touched: false };
   moduleLook(el, m); el.setAttribute('lang', m.lang);
-  el.innerHTML = `<header class="playbar"><button class="iconbtn" data-back aria-label="${esc(t('nav.close'))}">${icon('close')}</button>${bar(0, 'pbar')}<span class="pcount" lang="${UI_LANG}"></span></header>
+  el.innerHTML = `<header class="playbar"><button class="iconbtn" data-back aria-label="${esc(t('nav.close'))}">${icon('close')}</button>${bar(0, 'pbar')}<span class="pcount" lang="${UI_LANG}"></span>${aiReady() ? `<button class="iconbtn" data-ai-hint aria-label="${esc(t('ai.hint'))}">${icon('glass')}</button>` : ''}</header>
     <main class="playmain"></main>
     <footer class="checkbar" lang="${UI_LANG}"><div class="verdict"></div><button class="btn accent big" data-main></button></footer>`;
   const main = el.querySelector('.playmain'), foot = el.querySelector('.checkbar'), btn = foot.querySelector('[data-main]'), verdict = foot.querySelector('.verdict');
@@ -37,6 +37,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
       P.phase = 'grade'; view.show({ status: 'ungraded' });
       rub = rubricView(task, null);
       const fb = view.el.querySelector('.fb'); fb.hidden = false; fb.appendChild(rub.el);
+      if (aiReady()) { const ab = h(`<button class="aibtn" type="button">${icon('glass')}${esc(t('ai.grade'))}</button>`); ab.onclick = () => aiGrade(m, task, resp.text, rub); fb.appendChild(ab); }
       verdict.innerHTML = `<b>${esc(t('pr.gradeTitle'))}</b><small>${esc(t('pr.gradeHint'))}</small>`;
       btn.textContent = t('pr.saveGrade'); btn.disabled = false;
       setTimeout(() => fb.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -55,7 +56,7 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
     sound(res.status === 'right' || res.status === 'partial' ? 'right' : 'wrong');
     foot.className = 'checkbar ' + (res.status === 'right' ? 'good' : res.status === 'partial' ? 'meh' : 'bad');
     const pts = t('pr.pts', { p: fmtPts(res.points, UI_LANG), m: fmtPts(res.max, UI_LANG) }) + (res.hinted ? ' · ' + tn('pr.hinted', res.hinted) : '');
-    verdict.innerHTML = `${statusIcon(res.status)}<span><b>${esc(res.status === 'right' ? t(PRAISE[Math.random() * PRAISE.length | 0]) : res.status === 'partial' ? t('pr.partial') : res.status === 'empty' ? t('pr.empty') : t('pr.wrong'))}</b><small>${esc(pts)}</small>${mis ? `<small class="mis" lang="${esc(m.lang)}">${icon('bulb')} ${richInline(mistakeText(m, mis))}</small>` : ''}</span>`;
+    verdict.innerHTML = `${statusIcon(res.status)}<span><b>${esc(res.status === 'right' ? t(PRAISE[Math.random() * PRAISE.length | 0]) : res.status === 'partial' ? t('pr.partial') : res.status === 'empty' ? t('pr.empty') : t('pr.wrong'))}</b><small>${esc(pts)}</small>${mis ? `<small class="mis" lang="${esc(m.lang)}">${icon('bulb')} ${richInline(mistakeText(m, mis))}</small>` : ''}${res.status !== 'right' && res.status !== 'ungraded' && aiReady() ? `<button class="aibtn" data-ai-explain>${icon('glass')}${esc(t('ai.explain'))}</button>` : ''}</span>`;
     P.phase = 'next'; btn.disabled = false; btn.textContent = P.i === tasks.length - 1 ? t('pr.finish') : t('pr.next');
     if (fbHTML || task.explain) setTimeout(() => view.el.querySelector('.fb:not([hidden])')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
   }
@@ -63,6 +64,10 @@ SCREENS.practice = async (el, { id, lesson }, nav) => {
     if (P.phase === 'answer') return check();
     if (P.phase === 'grade') { const task = tasks[P.i], r = { text: P.resp[P.i].text, marks: rub.get() }; P.resp[P.i] = r; rub.el.querySelectorAll('button').forEach(b => b.disabled = true); return settle(task, scoreTask(task, r, m.lang)); }
     if (P.phase === 'next') { if (++P.i < tasks.length) showTask(); else finish(); }
+  });
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-ai-explain]')) return aiExplain(m, tasks[P.i], P.resp[P.i]);
+    if (e.target.closest('[data-ai-hint]') && P.phase === 'answer') return aiHint(m, tasks[P.i]);
   });
   main.addEventListener('submit-answer', () => { if (P.phase === 'answer' && !btn.disabled) check(); });
 

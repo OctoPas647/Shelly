@@ -163,3 +163,13 @@
 .checkbar .verdict .mis .ic { width: 16px; height: 16px; color: var(--meh); flex: none; margin-top: 2px; }
 .drill-kind { margin: 4px 0 10px; color: var(--accent); }
 .linkbtn { background: none; padding: 4px 6px; }
+
+/* ---------- AI and services (41–43) ---------- */
+.aibtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 12px; border-radius: 99px; font-weight: 600; font-size: .86rem;
+  color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); width: max-content; }
+.aibtn .ic { width: 16px; height: 16px; }
+.aibox { padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.aibox > b { display: flex; align-items: center; gap: 6px; color: var(--primary); font-size: .82rem; margin-bottom: 6px; } .aibox > b .ic { width: 15px; height: 15px; }
+.prov.off { opacity: .5; } .prov-btns { display: flex; gap: 2px; } .prov-btns .iconbtn { width: 36px; height: 36px; }
+.two-fld { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.playbar [data-ai-hint] { color: var(--primary); }

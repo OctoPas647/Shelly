@@ -1,0 +1,13 @@
+# Shelly's backup folder on your home server (docs/HOME-SERVER.md, docs/DECISIONS.md D10)
+# Saves into E:\Samba\Shelly, so you can also see the backups from Windows / the Samba share.
+services:
+  shelly-webdav:
+    image: hacdias/webdav:latest
+    container_name: shelly-webdav
+    restart: unless-stopped
+    ports:
+      - "6065:6065"
+    volumes:
+      - "E:/Samba/Shelly:/data"
+      - "./config.yml:/config.yml:ro"
+    command: ["--config", "/config.yml"]

@@ -1,0 +1,26 @@
+# hacdias/webdav settings for Shelly (docs/HOME-SERVER.md). Change the password before you start it.
+address: 0.0.0.0
+port: 6065
+directory: /data
+permissions: CRUD
+users:
+  - username: shelly
+    password: "change-me"
+# CORS is only needed for Shelly's web version in a browser; the Android app makes its requests itself.
+cors:
+  enabled: true
+  credentials: true
+  allowed_hosts:
+    - "*"
+  allowed_headers:
+    - Depth
+    - Authorization
+    - Content-Type
+  allowed_methods:
+    - GET
+    - PUT
+    - DELETE
+    - PROPFIND
+    - OPTIONS
+  exposed_headers:
+    - Content-Length

@@ -112,3 +112,16 @@ inside that module unless **„Цветове на модулите“** is swit
 - Study sessions are a new screen (`drill`): Диагностика · Тренирай слабото · Преговор, plus a drill on one skill or
   one mistake from the Табло. Учене shows today's plan at the top.
 - Format details: `docs/MODULE-FORMAT.md`, section "Study data".
+
+### D15 — Real Google sign-in, so the Android build moves to Gradle (2026-12-01)
+Asked: Calendar and Drive via real Google sign-in (not add-event links or the share sheet). A real sign-in needs Google
+Play services, which only come in as Gradle libraries, so the APK is now built with Gradle (as BingO's).
+- Same signing key and package (`app.shelly`): 0.6 installs over 0.3.0 and later.
+- Sign-in uses the phone's own account and consent screen (`GoogleAuthBridge.java`, from BingO): only an access token for
+  `drive.file`, `calendar.events`, `spreadsheets`, `email`. Setup: `docs/GOOGLE.md`.
+- The app makes requests to your services natively (`NetBridge.java`): no CORS, and `http://` to Tailscale works.
+- CI also builds every pull request (a test APK to try before merging); only `main` publishes a release.
+
+### D16 — No Gemini Nano on Android for now (2026-12-01)
+Nano works in the web version through Chrome's built-in AI. On the phone, AI goes through your Gemini key or your local
+model. (Gradle is there now, so adding BingO's `NanoBridge` later is a small step — but that is a separate decision.)

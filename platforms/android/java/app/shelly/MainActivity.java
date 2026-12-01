@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
     Uri pendingIncoming;
     volatile boolean pageReady = false;
 
+    GoogleAuthBridge auth;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -79,6 +81,10 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new UiBridge(), "AndroidUI");
         web.addJavascriptInterface(new FilesBridge(), "AndroidFiles");
+        /* requests to your AI providers and home server, without CORS (D9, D10) */
+        web.addJavascriptInterface(new NetBridge(this, web), "AndroidNet");
+        /* Google sign-in for Calendar, Drive and Sheets (D15) */
+        try { auth = new GoogleAuthBridge(this, web); web.addJavascriptInterface(auth, "AndroidAuth"); } catch (Throwable t) { auth = null; }
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -238,6 +244,7 @@ public class MainActivity extends Activity {
     /* ---------- results from the file picker and "save as" ---------- */
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (auth != null && auth.onActivityResult(req, result, data)) return;
         if (req == REQ_PICK) {
             if (pickCallback != null) {
                 Uri u = result == RESULT_OK && data != null ? data.getData() : null;

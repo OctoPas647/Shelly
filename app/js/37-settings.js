@@ -27,6 +27,9 @@ SCREENS.settings = async el => {
       <p class="muted small">${esc(t('set.glassHint'))}</p>
       ${smoothSetting()}
       <button class="ios-row cust-row" data-custom><span class="ios-ic">${icon('palette')}</span><span class="ios-row-text"><b>${esc(t('look.title'))}</b><small>${esc(t('look.sub'))}</small></span>${icon('next', 'chev')}</button></section>
+    <div class="ios-group">
+      <button class="ios-row" data-goscreen="ai"><span class="ios-ic">${icon('glass')}</span><span class="ios-row-text"><b>${esc(t('ai.title'))}</b><small>${esc(aiProviders().length ? aiProviders().map(p => p.name || AI_KINDS[p.kind].name).join(' → ') : t('ai.offShort'))}</small></span>${icon('next', 'chev')}</button>
+      <button class="ios-row" data-goscreen="services"><span class="ios-ic">${icon('cloud')}</span><span class="ios-row-text"><b>${esc(t('sv.title'))}</b><small>${esc(t('sv.sub'))}</small></span>${icon('next', 'chev')}</button></div>
     <section class="card rows">
       <div class="row"><span>${icon('bolt')}${esc(t('set.motion'))}</span>${swHTML('motion')}</div>
       <div class="row"><span>${icon('vibrate')}${esc(t('set.haptics'))}</span>${swHTML('haptics')}</div>
@@ -46,6 +49,7 @@ SCREENS.settings = async el => {
     if (w) { const k = w.dataset.sw; s[k] = !(s[k] !== false && s[k]); saveApp(); applySettings(); w.classList.toggle('on', s[k]); w.setAttribute('aria-checked', s[k]); if (k === 'haptics' && s[k]) haptic('right'); if (k === 'glass') setTimeout(refresh, 220); return; }
     if (e.target.closest('[data-recheck]')) { smoothRecheck(); return refresh(); }
     if (e.target.closest('[data-custom]')) return go('customize');
+    const gs = e.target.closest('[data-goscreen]'); if (gs) return go(gs.dataset.goscreen);
     if (e.target.closest('[data-wipe]') && await confirmBox(t('set.wipeTitle'), t('set.wipeText'), t('set.wipeOk'), true)) {
       (await db()).close(); dbp = null; indexedDB.deleteDatabase(DB_NAME); APP = JSON.parse(JSON.stringify(APP_DEFAULT)); setTimeout(() => location.reload(), 300);
     }

@@ -5,6 +5,8 @@
 name: Build
 
 on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'downloads/**']
   push:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'downloads/**']
@@ -35,7 +37,7 @@ jobs:
       - name: Install Android SDK platform and build tools
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-34" "build-tools;35.0.0" > /dev/null
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-36" "build-tools;35.0.0" > /dev/null
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
       - name: Check
@@ -57,8 +59,12 @@ jobs:
             echo "::warning::No SHELLY_SIGNING secret: building a test APK with a temporary key. It won't install over the app on your phone, and no release is published."
           fi
 
-      - name: Build APK and modules
+      - name: Build APK (Gradle, with Google sign-in) and modules
+        env:
+          # optional: the Google OAuth web client id for the web version's sign-in (docs/GOOGLE.md); Android needs none
+          SHELLY_GOOGLE_CLIENT_ID: ${{ vars.SHELLY_GOOGLE_CLIENT_ID }}
         run: |
+          chmod +x platforms/android/gradlew
           python3 tools/build.py android
           python3 tools/build.py modules
 
@@ -75,7 +81,7 @@ jobs:
             downloads/modules/*.zip
 
       - name: Publish release
-        if: steps.key.outputs.signed == 'true'
+        if: steps.key.outputs.signed == 'true' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.ver.outputs.version }}

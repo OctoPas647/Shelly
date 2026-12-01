@@ -99,7 +99,7 @@ SCREENS.mmore = async (el, { id }) => {
   el.innerHTML = `${modBar(m, t('tab.more'))}<div class="pad" lang="${UI_LANG}">
     <div class="modpreview"><div class="mc-icon">${modIcon(m)}</div><div><b lang="${esc(m.lang)}">${esc(m.title)}</b>${m.subtitle ? `<small lang="${esc(m.lang)}">${esc(m.subtitle)}</small>` : ''}<small>${esc(t('mod.version', { v: m.version }))}${m.author ? ' · ' + esc(t('mod.by', { a: m.author })) : ''}</small></div></div>
     <h3 class="ios-group-title">${esc(t('more.study'))}</h3>
-    <div class="ios-group">${row('goal', 'calendar', t('goal.module'), goal.date ? t('goal.line', { d: fmtWhen(new Date(goal.date + 'T12:00').getTime(), { day: 'numeric', month: 'long', year: 'numeric' }), r: goal.target != null ? goal.target : '—' }) : t('goal.none'))}</div>
+    <div class="ios-group">${svc().google.on ? row('gcal', 'calendar', t('gg.calOne'), t('gg.calOneHint')) : ''}${row('goal', 'calendar', t('goal.module'), goal.date ? t('goal.line', { d: fmtWhen(new Date(goal.date + 'T12:00').getTime(), { day: 'numeric', month: 'long', year: 'numeric' }), r: goal.target != null ? goal.target : '—' }) : t('goal.none'))}</div>
     <h3 class="ios-group-title">${esc(t('more.module'))}</h3>
     <div class="ios-group">${row('share', 'share', t('mod.share'))}${row('about', 'info', t('mod.about'))}</div>
     <h3 class="ios-group-title">${esc(t('more.danger'))}</h3>
@@ -139,6 +139,7 @@ async function moduleAction(m, p, v) {
   if (v === 'share') return shareFlow(m, p);
   if (v === 'about') return aboutModule(m);
   if (v === 'goal') return goalSheet(m).then(ok => ok && refresh());
+  if (v === 'gcal') { const w = waitSheet(t('gg.loading')); try { await calendarSync(m); w.close(); toast(tn('gg.calDone', 1), 'good'); } catch (e) { w.close(); toast(e.message || String(e)); } return; }
   if (v === 'reset') {
     /* D6: reset asks about the stats too; the default keeps them (with a marker on the charts where you restarted) */
     let wipe = false;

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.shelly">
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- the shell talks to the AI providers and the home server you set up (D9, D10); modules never do -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
     </queries>
@@ -11,6 +13,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
         <activity
             android:name="app.shelly.MainActivity"

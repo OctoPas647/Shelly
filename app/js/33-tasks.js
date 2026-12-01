@@ -259,5 +259,6 @@ function rubricView(task, marks, onChange) {
     const k = +b.parentNode.dataset.k, r = rub[k]; vals[k] = clamp(roundTo(vals[k] + +b.dataset.d * stepOf(r), 2), 0, r.points); paint(); onChange && onChange(vals.slice());
   });
   paint();
-  return { el, get: () => vals.slice() };
+  /* set(): marks proposed by AI (41-ai.js); the learner can still change every one */
+  return { el, get: () => vals.slice(), set: v => { rub.forEach((r, k) => { if (Number.isFinite(v[k])) vals[k] = clamp(roundTo(v[k] / stepOf(r)) * stepOf(r), 0, r.points); }); paint(); onChange && onChange(vals.slice()); }, rows: rub };
 }

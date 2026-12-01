@@ -18,6 +18,9 @@ Built step by step; each finished step is pushed here.
 - Tables and code blocks in rich text; `code` lesson block with Copy / Save; units on number answers
 - Arduino Bench module (electronics course with hands-on labs)
 
+## Step 1¾ (0.6.0, done): the BingO round
+- BingO's look and motion, two tab bars, Профил, gems, customiser; stats on the phone, a Табло per module, the study engine; AI with your own providers; home server and Google. See `docs/DECISIONS.md`.
+
 ## Step 2: study materials, flashcards, more task types
 - **Study materials** per lesson and per module: PDF and long text ("what to read before this test"), with reading progress
 - **Flashcards**: decks inside modules, spaced repetition, cards from mistakes
